@@ -227,7 +227,7 @@ def test_collect_end_to_end(cfg, companies, tmp_path):
     assert FAKE_BEARER not in blob and FAKE_FINNHUB not in blob
     assert not any(r["headline"] in blob for r in rows)
     # the raw cache never stores author data
-    cached = "".join(p.read_text() for p in (tmp_path / "raw").rglob("*.json"))
+    cached = "".join(p.read_text(encoding="utf-8") for p in (tmp_path / "raw").rglob("*.json"))
     assert "author_id" not in cached and "424242" not in cached
 
 
@@ -320,9 +320,9 @@ def tmp_config(tmp_path, cfg):
                       "raw_cache": str(tmp_path / "raw")}
     p = tmp_path / "collect.yaml"
     import yaml
-    p.write_text(yaml.safe_dump(cfg))
+    p.write_text(yaml.safe_dump(cfg), encoding="utf-8")
     empty_env = tmp_path / "empty.env"
-    empty_env.write_text("")
+    empty_env.write_text("", encoding="utf-8")
     return p, empty_env
 
 
@@ -341,7 +341,7 @@ def test_dry_run_makes_no_calls_and_writes_nothing(tmp_config, tmp_path, monkeyp
 def test_cli_full_run_on_mocks(tmp_config, tmp_path, monkeypatch, capsys):
     p, _ = tmp_config
     env = tmp_path / "fake.env"
-    env.write_text(f"FINNHUB_API_KEY={FAKE_FINNHUB}\nX_BEARER_TOKEN={FAKE_BEARER}\n")
+    env.write_text(f"FINNHUB_API_KEY={FAKE_FINNHUB}\nX_BEARER_TOKEN={FAKE_BEARER}\n", encoding="utf-8")
     monkeypatch.delenv("FINNHUB_API_KEY", raising=False)
     monkeypatch.delenv("X_BEARER_TOKEN", raising=False)
     real_client = httpx.Client
@@ -352,7 +352,7 @@ def test_cli_full_run_on_mocks(tmp_config, tmp_path, monkeypatch, capsys):
     assert len(rows) == 20 and list(rows[0]) == fresh.COLUMNS
     out = capsys.readouterr().out
     assert "X post reads:" in out and "Estimated X cost this run: $" in out
-    log = (tmp_path / "log.jsonl").read_text()
+    log = (tmp_path / "log.jsonl").read_text(encoding="utf-8")
     assert FAKE_BEARER not in log and FAKE_FINNHUB not in log and FAKE_BEARER not in out
     assert C.main(args) == 2                                     # refuses to overwrite
     assert C.main(args + ["--force"]) == 0                       # replays the cache

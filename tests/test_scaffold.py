@@ -28,7 +28,7 @@ LABELS = {"Positive", "Neutral", "Negative"}
 
 
 def load(name: str) -> dict:
-    return yaml.safe_load((CONFIG / name).read_text())
+    return yaml.safe_load((CONFIG / name).read_text(encoding="utf-8"))
 
 
 def test_all_configs_parse():
@@ -72,7 +72,7 @@ def test_output_schema_is_shared_and_strict():
     assert schema["additionalProperties"] is False
     c = cfg["contestants"]
     assert c["claude_opus_55"]["settings"]["output_config"]["format"]["schema"] == schema
-    assert c["gemini_4_carbon"]["settings"]["response_schema"] == schema
+    assert c["gemini_4_carbon"]["settings"]["response_json_schema"] == schema
     assert c["qwen35_9b"]["settings"]["format"] == schema
 
 
@@ -123,7 +123,7 @@ def test_datasets_config():
 
 
 def test_smoke_set():
-    with open(ROOT / "data/smoke/smoke.csv", newline="") as f:
+    with open(ROOT / "data/smoke/smoke.csv", newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
     assert len(rows) == 14
     assert [r["id"] for r in rows] == [f"s{i}" for i in range(1, 15)]
@@ -162,7 +162,7 @@ def test_no_secrets_in_repo_files():
     hits = []
     for path in _repo_files():
         try:
-            text = path.read_text(errors="ignore")
+            text = path.read_text(encoding="utf-8", errors="ignore")
         except (IsADirectoryError, FileNotFoundError):
             continue
         for pat in SECRET_PATTERNS:
@@ -185,7 +185,7 @@ def test_private_fresh_files_are_gitignored():
 
 
 def test_universe():
-    with open(ROOT / "config/universe.csv", newline="") as f:
+    with open(ROOT / "config/universe.csv", newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
     assert list(rows[0]) == ["ticker", "company_name", "gics_sector", "cik", "company_group"]
     assert len(rows) == 503 and len({r["ticker"] for r in rows}) == 503
@@ -197,10 +197,10 @@ def test_universe():
 
 
 def test_env_example_has_only_empty_values():
-    for line in (ROOT / ".env.example").read_text().splitlines():
+    for line in (ROOT / ".env.example").read_text(encoding="utf-8").splitlines():
         if line and not line.startswith("#"):
             key, _, value = line.partition("=")
             assert value == "", key
-    keys = {l.partition("=")[0] for l in (ROOT / ".env.example").read_text().splitlines()
+    keys = {l.partition("=")[0] for l in (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
             if l and not l.startswith("#")}
     assert {"FINNHUB_API_KEY", "X_BEARER_TOKEN"} <= keys

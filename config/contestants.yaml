@@ -36,10 +36,14 @@ contestants:
     source_page: https://sraf.nd.edu/loughranmcdonald-master-dictionary/
     file: Loughran-McDonald_MasterDictionary_1993-2025.csv   # latest listed 2026-12-09 ("updated March 2026")
     download_url: https://drive.google.com/file/d/1iq2RUf8qGFEAk1g8wQntP3habOnR3fXF/view?usp=sharing
-    sha256: null              # filled in Phase 2 on first download; checked on every run
+    direct_download: "https://drive.usercontent.google.com/download?id=1iq2RUf8qGFEAk1g8wQntP3habOnR3fXF&export=download&confirm=t"
+    local_path: data/external/lm_dict/Loughran-McDonald_MasterDictionary_1993-2025.csv   # gitignored
+    sha256: null              # pinned from the first download ON THE PC (python -m showdown.tools.fetch lm_dict),
+                              # committed before the freeze; checked on every run (D60). Unpinned: smoke only.
     redistribution: "not committed (free for academic research; redistribution terms not stated)"
     coding: "Positive/Negative columns hold the year added; a negative year means removed in that year -> count only values > 0"
     input: headline
+    tokeniser: "re.findall(r'[A-Za-z]+', headline), upper-cased; each token counted against the Word column (D53)"
     mapping: "pos > neg -> positive; neg > pos -> negative; tie or zero -> neutral"
     confidence: "abs(pos - neg) / (pos + neg + 1)"
 
@@ -48,7 +52,10 @@ contestants:
     hf_model: ProsusAI/finbert
     revision: 0bc2ac10dda6929bcb1f77ccc43c7ec5c424f031   # verified via HF API 2026-12-09
     id2label: {0: positive, 1: negative, 2: neutral}     # from config.json at that revision
-    device_order: [cuda, mps, cpu]                       # pre-registration: "local GPU"; device recorded in run log
+    device: cuda               # required on the run PC (RTX 5060). No silent CPU fallback: if CUDA is not
+                               # available the run stops. --device cpu|mps is accepted for dataset smoke only
+                               # (Mac development). Device, GPU, driver and CUDA versions go in the run log (D46).
+    batch_size: 1              # one headline per forward pass: no padding, so batch composition can't move scores (D55)
     dtype: float32
     input: headline
     mapping: "argmax class"
@@ -73,7 +80,8 @@ contestants:
                                  # (digest fdf5fd4cd409, 6.6-7.6 GB multi-format) from the Q4_K_M build
                                  # the pre-registration names (digest 56671c2ab938, 6.6 GB).
     expected_digest_prefix: 56671c2ab938
-    host_env: OLLAMA_HOST        # Windows PC (RTX 5060 8 GB) reached over Tailscale from the Mac
+    host_env: OLLAMA_HOST        # main runs: harness on the PC itself, http://localhost:11434 (default if unset).
+                                 # Mac development only: the PC over Tailscale (D43).
     ollama_server_version: null  # recorded in Phase 3 from GET /api/version
     settings:
       think: false               # lowest reasoning level available
@@ -82,7 +90,9 @@ contestants:
     known_issue: >
       ollama/ollama#14645: `format` reported ignored when think=false on some qwen3.5 builds
       (Ollama 0.17.x). Phase 3 smoke checks JSON compliance on the PC's actual Ollama version.
-    latency_note: "includes the Tailscale hop; not directly comparable to API latency"
+    require_full_gpu: true       # after warm-up, `ollama ps` must show the model 100% in VRAM, else the run stops (D56)
+    keep_alive: 30m              # keeps the model loaded between calls; not a sampling setting
+    latency_note: "runs on the same PC as the harness: no network time (D44)"
     verified: {date: "2026-12-09", source: "https://ollama.com/library/qwen3.5/tags"}
 
   claude_haiku_55:
@@ -138,7 +148,8 @@ contestants:
                                                # generateContent, lowercase on Interactions. `minimal` and
                                                # thinking_budget are rejected on Gemini 4.
       response_mime_type: application/json
-      response_schema: *output_schema          # Gemini supports minimum/maximum, but we keep one shared schema
+      response_json_schema: *output_schema     # JSON Schema field of GenerateContentConfig (supports additionalProperties);
+                                               # `response_schema` is the OpenAPI subset (D54). One shared schema.
       max_output_tokens: 4096                  # covers thinking + output combined
       sampling: >
         none sent: Google says "Remove temperature, top_p, and top_k from your requests.

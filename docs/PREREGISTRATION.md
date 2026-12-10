@@ -60,7 +60,7 @@ Estimated API cost for three runs over both test sets (about 8,000 calls per mod
 
 ## Run protocol
 
-Every contestant gets the same input (the headline plus the ticker it applies to) and returns the same output: one label and a confidence between 0 and 1.
+Every contestant gets the same input (the headline plus the ticker it applies to) and returns the same output: one label and a confidence between 0 and 1. All main runs execute on one machine, a Windows 11 PC (Ryzen 7 7700, 32 GB RAM, RTX 5060 8 GB), so every local contestant runs on the same hardware.
 
 **LLMs (contestants 4, 5, 6, 8)**
 
@@ -91,7 +91,7 @@ The primary metric is **macro-F1 on the fresh set**: the F1 score for each of th
 \text{macro-F1} = \frac{1}{3}\left(F1_{\text{pos}} + F1_{\text{neu}} + F1_{\text{neg}}\right), \qquad F1 = \frac{2 \cdot \text{precision} \cdot \text{recall}}{\text{precision} + \text{recall}}
 ```
 
-**Secondary metrics, reported for every contestant:** accuracy, per-label F1, the confusion matrix, macro-F1 on the hard and easy subsets, macro-F1 on PhraseBank, cost per 1,000 headlines, and median latency per headline. Official latency is measured on a fixed, seeded sample of 100 fresh-set headlines at a concurrency of 1. Qwen's latency includes the network hop to the GPU machine and is not compared directly with API latency.
+**Secondary metrics, reported for every contestant:** accuracy, per-label F1, the confusion matrix, macro-F1 on the hard and easy subsets, macro-F1 on PhraseBank, cost per 1,000 headlines, and median latency per headline. Official latency is measured on a fixed, seeded sample of 100 fresh-set headlines at a concurrency of 1. Local contestants (the lexicons, FinBERT and Qwen) run on the same PC as the harness, so their latency has no network time; API latency includes the round trip to the provider and is reported separately.
 
 **Human reference:** raw agreement and Cohen's kappa between the two labellers on the 100 overlapping headlines, plus the self-consistency rate from the 10% relabel. Both samples are drawn from the scored set only (no Excluded or challenge rows). A model is described as "at human level" only if its agreement with the gold labels is within the human-agreement confidence interval.
 

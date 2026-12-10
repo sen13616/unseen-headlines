@@ -12,6 +12,7 @@ models:
     notes: >
       Rates for prompts up to 100,000 tokens (ours are ~300). Over 100K: 0.50 / 2.50.
       Thinking tokens bill as output. Batch API: 0.05 / 0.25 (50% off).
+    batch_discount: 0.5   # Message Batches API: 50% off input and output (actual spend only)
     checked: "2026-12-09"
     source: https://platform.claude.com/docs/en/about-claude/pricing
 
@@ -19,6 +20,7 @@ models:
     input: 4.00
     output: 20.00
     notes: "Thinking tokens bill as output. Batch API: 2.00 / 10.00 (50% off)."
+    batch_discount: 0.5   # Message Batches API: 50% off input and output (actual spend only)
     checked: "2026-12-09"
     source: https://platform.claude.com/docs/en/about-claude/pricing
 

@@ -27,6 +27,21 @@ dev = [
     "scikit-learn==1.9.1",
 ]
 
+# torch on PyPI is CPU-only for Windows. On Windows (the run machine, RTX 5060,
+# Blackwell sm_120) take the CUDA 13.2 build from the PyTorch index: for torch
+# 2.15 cu132 is the only Windows CUDA build, and it ships Blackwell (12.0) kernels
+# (pytorch/pytorch RELEASE.md, checked 2026-12-10). macOS keeps the PyPI wheel
+# (CPU/MPS). One universal uv.lock covers both. docs/DECISIONS.md D45.
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cu132", marker = "sys_platform == 'win32'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

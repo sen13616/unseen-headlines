@@ -43,3 +43,25 @@ data/external/
 # Public, committed: data/fresh/labels.csv (redacted), labels_second.csv, labels_relabel.csv, samples/.
 data/fresh/collected.csv
 data/fresh/private/
+
+# Backups and archives anywhere under data/ (may hold private fresh-set text).
+# Check before every commit: python -m showdown.tools.check_commit
+data/**/*.zip
+data/**/*.tar
+data/**/*.tar.gz
+data/**/*.tgz
+data/**/*.gz
+data/**/*.7z
+data/**/*.rar
+data/**/*.bak
+data/**/*.backup
+data/**/*.old
+data/**/*.orig
+data/**/*.tmp
+data/**/*~
+data/**/* copy*
+data/**/*(1)*
+
+# Harness: raw model output for non-public inputs (X posts, PhraseBank) that
+# failed to parse is kept here, never in the committed cache (D51).
+outputs/private/

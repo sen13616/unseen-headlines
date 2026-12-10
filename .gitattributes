@@ -1,0 +1,8 @@
+# Line endings (docs/DECISIONS.md D47). Main runs execute on Windows, where Git
+# for Windows converts LF to CRLF on checkout by default. That would change the
+# prompt text sent to models, the cache keys, and every SHA-256 the freeze gate
+# checks. So: text files are LF in the working tree on every platform, and CSV
+# files are never converted at all (byte-identical on Mac and PC).
+* text=auto eol=lf
+*.csv -text
+*.ps1 text eol=crlf

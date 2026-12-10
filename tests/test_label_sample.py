@@ -156,7 +156,7 @@ def test_second_mode_reads_packet_and_writes_no_text(tmp_path):
     assert list(saved[0]) == L.ANSWER_COLUMNS and len(saved) == 3
     assert {r["labeller"] for r in saved} == {"BB"}
     assert "only for main mode" in s.transcript
-    assert "headline" not in out.read_text().splitlines()[0]
+    assert "headline" not in out.read_text(encoding="utf-8").splitlines()[0]
 
 
 def test_relabel_hides_earlier_labels(tmp_path):
@@ -166,7 +166,7 @@ def test_relabel_hides_earlier_labels(tmp_path):
     private = tmp_path / "private.csv"
     fresh.write_rows(private, rows, fresh.COLUMNS)
     ids = tmp_path / "relabel_ids.txt"
-    ids.write_text("2\n5\n")
+    ids.write_text("2\n5\n", encoding="utf-8")
     out = tmp_path / "labels_relabel.csv"
     s = Script(["n", "", "", "g", "", ""])
     lab = L.build("relabel", "AS", private, out, SEED, ids_path=ids, input_fn=s.input, print_fn=s.print)
@@ -232,7 +232,7 @@ def test_redact_cli(tmp_path, capsys):
     src, dst = tmp_path / "private.csv", tmp_path / "public.csv"
     fresh.write_rows(src, rows, fresh.COLUMNS)
     assert R.main(["--input", str(src), "--output", str(dst)]) == 0
-    text = dst.read_text()
+    text = dst.read_text(encoding="utf-8")
     assert "Synthetic headline number 3 " not in text and "https://x.com/i/status/1003" in text
     assert "Synthetic headline number 1 " in text
     out = capsys.readouterr().out

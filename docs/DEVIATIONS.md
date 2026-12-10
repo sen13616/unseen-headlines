@@ -6,6 +6,8 @@ Every recorded hash and seed, and every change after the pre-registration is fro
 |---|---|---|
 |  | Commit hash of `docs/PREREGISTRATION.md` at freeze | Freeze |
 |  | Commit hash of `data/fresh/labels.csv` at freeze | Freeze |
+| 2026-12-10 | `docs/PREREGISTRATION.md`, Run protocol: all main runs execute on one machine, a Windows 11 PC (Ryzen 7 7700, 32 GB RAM, RTX 5060 8 GB), so every local contestant runs on the same hardware | Author's decision to run the harness, FinBERT and Qwen on the PC instead of the Mac (pre-freeze; docs/DECISIONS.md D43) |
+| 2026-12-10 | `docs/PREREGISTRATION.md`, Secondary metrics: the note that Qwen's latency includes a network hop is replaced by: local contestants run on the same PC as the harness, so their latency has no network time; API latency includes the round trip to the provider and is reported separately | Follows from moving the run to the PC (pre-freeze; D44) |
 | 2026-12-10 | New seed `collect_sample` = 1703958960 in `config/seeds.yaml` (drawn 2026-12-10T01:20:26Z, `secrets.randbits(31)`) | Reproducibility: seeded company draws for the fresh-set collector (pre-freeze) |
 | 2026-12-10 | `docs/PREREGISTRATION.md`, contestant 8: Gemini pricing link changed to https://aistudio.google.com/docs/pricing | The old `ai.google.dev` link redirects there (pre-freeze) |
 | 2026-12-10 | `docs/PREREGISTRATION.md`, C3: "standard equivalence test" renamed "one-sided non-inferiority test". The decision rule is unchanged. | The rule (upper end of the 90% CI below 3 points) is one-sided; the name now matches it (pre-freeze) |

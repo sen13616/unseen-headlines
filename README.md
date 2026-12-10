@@ -2,7 +2,7 @@
 
 A pre-registered benchmark. It compares eight financial sentiment classifiers on the same hand-labelled US large-cap headlines, all published on or after 1 September 2026, after every contestant's training data ends. It also measures what each point of accuracy costs.
 
-> **Status: harness under construction (Phase 1 of 6: collection and labelling tools).** No model has seen any test headline. There are no results yet.
+> **Status: harness under construction (Phase 2 of 6: contestant adapters, cache and logging).** No model has seen any test headline. There are no results yet.
 
 ## Pre-registration
 
@@ -71,19 +71,34 @@ docs/              pre-registration, labelling guidelines, decisions, deviations
 data/fresh/        public labelled fresh set (redacted) and samples; private/ is gitignored
 data/smoke/        synthetic smoke-test headlines
 src/showdown/      harness: contestants/, cache, run, freeze, metrics, stats, analyse, tools/
-outputs/           predictions/ (raw, per contestant x dataset x run) and results/
+outputs/           cache/ (one JSON per call, no input text), predictions/ (per contestant x dataset x run),
+                   logs/ (run logs: machine, versions, device, spend), results/; private/ is gitignored
 tests/
 ```
 
 ## Setup
 
-Requires [uv](https://docs.astral.sh/uv/) and Python 3.11. All dependencies are pinned in `pyproject.toml` and `uv.lock`.
+Requires [uv](https://docs.astral.sh/uv/) and Python 3.11. All dependencies are pinned in `pyproject.toml` and one `uv.lock` that resolves on macOS and Windows. On Windows, torch comes from PyTorch's CUDA 13.2 index (the PyPI wheel is CPU-only there); on macOS it is the PyPI wheel.
 
 ```bash
 uv sync
-cp .env.example .env   # fill in keys; OLLAMA_HOST points at the machine running Ollama
-uv run pytest
+cp .env.example .env   # fill in keys (never commit .env)
+uv run pytest          # mocked: no API calls, no model downloads
 ```
+
+The study runs on one machine, a Windows 11 PC with an RTX 5060 (`docs/DECISIONS.md` D43). Step-by-step PowerShell instructions, from installing Git to the main run, are in [`docs/RUNBOOK_PC.md`](docs/RUNBOOK_PC.md). `uv run python -m showdown.tools.doctor` checks a machine (GPU, CUDA, Ollama and the pinned Qwen digest, keys set, line endings).
+
+## Running contestants
+
+```bash
+uv run python -m showdown.run --dataset smoke                 # all eight, LLMs run 0
+uv run python -m showdown.run --dataset smoke --latency       # latency pass, concurrency 1
+uv run python -m showdown.run --dataset smoke --contestants vader,claude_haiku_55 --dry-run
+```
+
+Every call is cached in `outputs/cache/`, so re-running never re-bills, and the cache lets a fresh clone regenerate every result without an API call. Each run prints tokens and spend (at list price, and actual spend after the Batches discount) and writes a run log to `outputs/logs/`. `fresh` and `phrasebank` are refused until the freeze gate passes.
+
+Before every commit: `uv run python -m showdown.tools.check_commit` (fails if `.env`, private fresh-set data, a backup or an archive would enter git).
 
 ## Licence
 

@@ -1,0 +1,14 @@
+Answer one question: if you held the stock of the company below, and read only this headline, would you expect it to push the price up, push it down, or do nothing much?
+
+Judge what the news means for shareholders, not for customers, workers or society. Use only the headline itself.
+
+Labels:
+- positive: a holder would expect the price to rise on this news
+- neutral: no clear push either way, or the good and bad cancel out
+- negative: a holder would expect the price to fall on this news
+
+Company ticker: {ticker}
+Headline: {headline}
+
+Respond with JSON only, in exactly this form:
+{"label": "positive" | "neutral" | "negative", "confidence": <number between 0 and 1>}
