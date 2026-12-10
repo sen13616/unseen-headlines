@@ -1,4 +1,4 @@
-# Evaluating Financial Sentiment Models on Headlines Published After Their Training Cutoff**
+# Evaluating Financial Sentiment Models on Headlines Published After Their Training Cutoff
 
 A pre-registered benchmark. It compares eight financial sentiment classifiers on the same hand-labelled US large-cap headlines, all published on or after 1 September 2026, after every contestant's training data ends. It also measures what each point of accuracy costs.
 
