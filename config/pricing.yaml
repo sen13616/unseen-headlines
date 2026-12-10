@@ -1,0 +1,42 @@
+# List prices, USD per 1M tokens. Re-check every entry against the official
+# pricing page on the day of the real run (Phase 5) and update in that commit.
+# Cost is reported at STANDARD list price as pre-registered, even where the
+# Batch API is used; batch-discounted actual spend is reported separately.
+currency: USD
+unit: per_1M_tokens
+
+models:
+  claude-haiku-5-5:
+    input: 0.10
+    output: 0.50
+    notes: >
+      Rates for prompts up to 100,000 tokens (ours are ~300). Over 100K: 0.50 / 2.50.
+      Thinking tokens bill as output. Batch API: 0.05 / 0.25 (50% off).
+    checked: "2026-12-09"
+    source: https://platform.claude.com/docs/en/about-claude/pricing
+
+  claude-opus-5-5:
+    input: 4.00
+    output: 20.00
+    notes: "Thinking tokens bill as output. Batch API: 2.00 / 10.00 (50% off)."
+    checked: "2026-12-09"
+    source: https://platform.claude.com/docs/en/about-claude/pricing
+
+  gemini-4-carbon:
+    input: 4.00
+    output: 20.00
+    notes: >
+      Paid tier, standard (non-batch). Single rate, no prompt-length tiers.
+      Output price includes thinking tokens. Not available on the free tier.
+    checked: "2026-12-09"
+    source: https://aistudio.google.com/docs/pricing   # ai.google.dev/gemini-api/docs/pricing 301-redirects here
+
+  qwen3.5:9b-q4_K_M:
+    input: 0.0
+    output: 0.0
+    notes: Local (Ollama on the RTX 5060 PC). Electricity not costed.
+
+  local:
+    input: 0.0
+    output: 0.0
+    notes: vader, lm_dict, finbert_argmax, sentientmarkets_prod run locally.

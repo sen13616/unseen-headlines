@@ -1,0 +1,15 @@
+id,ticker,headline,label,tags
+s1,ACME,Acme Q3 EPS $1.12 vs $0.98 expected; raises full-year outlook,Positive,expectations
+s2,ACME,Acme beats on revenue but cuts full-year guidance,Negative,mixed;expectations
+s3,GLBX,Globex revenue rises 4% year on year,Positive,
+s4,GLBX,"Globex revenue up 4%, short of analyst forecasts",Negative,expectations
+s5,INIT,Initech shares fall less than feared after earnings,Positive,relative
+s6,UMBR,Umbrella Corp cut to Neutral from Buy at a broker,Negative,analyst
+s7,HOOL,"Broker trims Hooli target to $210, keeps Buy",Negative,analyst
+s8,STRK,Stark Industries reportedly exploring sale; shares halted,Positive,rumour
+s9,WAYN,Is the Wayne Enterprises rally running out of steam?,Negative,rumour
+s10,MSDY,Massive Dynamic to cut 8% of workforce to lift margins,Positive,
+s11,CYBD,"Cyberdyne CEO resigns effective immediately, no successor named",Negative,
+s12,SOYL,Soylent Co to present at investor conference next week,Neutral,
+s13,VNDL,"Oh great, Vandelay is diluting AGAIN, love that for us",Negative,sarcasm-slang
+s14,ACME,Acme wins $2B defence contract as Globex loses bid,Positive,multi-entity

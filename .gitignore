@@ -1,0 +1,40 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Model weights and downloaded artefacts (fetched at run time, pinned by revision/SHA)
+models/
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.gguf
+*.h5
+*.msgpack
+.hf_cache/
+# LM Master Dictionary, PhraseBank zip (downloaded at run time, not redistributed)
+data/external/
+
+# NOTE: the API-call cache is deliberately NOT ignored: a fresh clone must be
+# able to regenerate every result without an API call (HARNESS_SPEC §14).

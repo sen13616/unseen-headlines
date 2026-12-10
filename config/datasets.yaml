@@ -1,0 +1,51 @@
+fresh:
+  # Primary test set: hand-labelled by the study author (see docs/LABELLING_GUIDELINES.md).
+  labels: data/fresh/labels.csv
+  labels_second: data/fresh/labels_second.csv     # 100 ids, second labeller
+  labels_relabel: data/fresh/labels_relabel.csv   # 10% self-consistency relabel
+  labels_corrections: data/fresh/labels_corrections.csv  # post-freeze corrections only (labels.csv never edited after freeze)
+  columns: [id, date, source, source_type, ticker, headline, label, tags, notes, labeller]
+  hidden_while_labelling: [date, source, source_type]
+  label_values: [Positive, Neutral, Negative, Excluded]
+  source_type_values: [news, social]
+  tags: [mixed, relative, sarcasm-slang, rumour, multi-entity, unsure, expectations, analyst]
+  hard_tags: [mixed, relative, sarcasm-slang, rumour, multi-entity, unsure]
+  challenge_marker: challenge   # rows whose `notes` contain this are the separate challenge set
+  # Sampling frame for second-labeller and relabel samples: scored rows only
+  # (label != Excluded and notes does not contain `challenge`).
+  second_labeller_n: 100
+  relabel_fraction: 0.10
+  latency_sample_n: 100
+
+phrasebank:
+  # Secondary test set. Financial PhraseBank v1.0, sentences_allagree (unanimous) subset.
+  hf_repo: takala/financial_phrasebank
+  repo_type: dataset
+  revision: 8d3fe0c36d5feec6b3cc5e455b0fcb4820fb9964   # main @ 2025-12-15, verified 2026-12-09 via HF API
+  # The repo's `main` still holds only a loading script + zip (no Parquet; the Parquet
+  # conversion PR was never merged and there is no refs/convert/parquet branch).
+  # `datasets` >= 4 does not run loading scripts, and the script itself downloads the
+  # zip from an UNPINNED `resolve/main` URL. So we download the zip ourselves at the
+  # pinned revision, verify its SHA-256, and parse it exactly as the script does.
+  file: data/FinancialPhraseBank-v1.0.zip
+  file_sha256: 0e1a06c4900fdae46091d031068601e3773ba067c7cecb5b0da1dcba5ce989a6   # LFS oid from HF API
+  member: FinancialPhraseBank-v1.0/Sentences_AllAgree.txt
+  parsing:
+    encoding: iso-8859-1
+    rule: 'line.rsplit("@", 1) -> (sentence, label); label stripped of whitespace'
+    id_scheme: "0-based line index, as in the official loader (enumerate(f)) -> fpb_0000 ..."
+    reference_loader: financial_phrasebank.py @ 8d3fe0c36d5feec6b3cc5e455b0fcb4820fb9964
+  label_values: [negative, neutral, positive]
+  expected_n: 2264
+  ticker_placeholder: "N/A"
+  licence: CC BY-NC-SA 3.0
+  redistribution: >
+    Sentence text is never written to this repo. Prediction and cache files store
+    the item id and SHA-256 of the sentence only.
+  in_sample_contestants: [finbert_argmax, sentientmarkets_prod]   # FinBERT was fine-tuned on PhraseBank
+  verified: {date: "2026-12-09", source: "https://huggingface.co/api/datasets/takala/financial_phrasebank"}
+
+smoke:
+  path: data/smoke/smoke.csv
+  columns: [id, ticker, headline, label, tags]
+  notes: Synthetic headlines from the Labelling Guidelines' worked examples. Plumbing checks only; never reported.

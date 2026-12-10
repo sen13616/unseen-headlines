@@ -1,0 +1,175 @@
+# The eight contestants. Every contestant takes {ticker, headline} and returns
+# {label: positive|neutral|negative, confidence: float in [0, 1]}.
+# Settings below were verified against provider docs on 2026-12-09 (Phase 0);
+# see the `verified` block on each entry and docs/DECISIONS.md.
+
+output_schema: &output_schema
+  # Shared JSON schema for the LLM protocol (HARNESS_SPEC §4).
+  type: object
+  properties:
+    label: {type: string, enum: [positive, neutral, negative]}
+    confidence: {type: number}   # range [0, 1] is validated CLIENT-SIDE: Claude structured
+                                 # outputs do not support minimum/maximum. Out of range = parse failure.
+  required: [label, confidence]
+  additionalProperties: false
+
+llm_protocol:
+  prompt_version: v1                 # prompts/v1/system.txt + user.txt, approved in Phase 2
+  runs: [0, 1, 2]                    # 3 full runs per LLM per test set
+  parse_failure_policy: "retry once with the identical request; then label = null (scored wrong), raw response logged"
+  refusal_policy: "stop_reason 'refusal' (or provider equivalent) is a parse failure; no model fallbacks of any kind"
+  transport_error_policy: "429/5xx/timeouts retried with exponential backoff; not counted as parse failures"
+  tools: none
+  web_search_or_grounding: none
+  latency_pass: {run_index: latency, concurrency: 1, sample: "seeds.latency_sample, n=100, fresh set"}
+
+contestants:
+  vader:
+    kind: lexicon
+    package: vadersentiment==3.3.2
+    input: headline           # ticker unused
+    mapping: "compound >= 0.05 -> positive; compound <= -0.05 -> negative; else neutral"
+    confidence: "abs(compound)"
+
+  lm_dict:
+    kind: lexicon
+    source_page: https://sraf.nd.edu/loughranmcdonald-master-dictionary/
+    file: Loughran-McDonald_MasterDictionary_1993-2025.csv   # latest listed 2026-12-09 ("updated March 2026")
+    download_url: https://drive.google.com/file/d/1iq2RUf8qGFEAk1g8wQntP3habOnR3fXF/view?usp=sharing
+    sha256: null              # filled in Phase 2 on first download; checked on every run
+    redistribution: "not committed (free for academic research; redistribution terms not stated)"
+    coding: "Positive/Negative columns hold the year added; a negative year means removed in that year -> count only values > 0"
+    input: headline
+    mapping: "pos > neg -> positive; neg > pos -> negative; tie or zero -> neutral"
+    confidence: "abs(pos - neg) / (pos + neg + 1)"
+
+  finbert_argmax:
+    kind: fine_tuned
+    hf_model: ProsusAI/finbert
+    revision: 0bc2ac10dda6929bcb1f77ccc43c7ec5c424f031   # verified via HF API 2026-12-09
+    id2label: {0: positive, 1: negative, 2: neutral}     # from config.json at that revision
+    device_order: [cuda, mps, cpu]                       # pre-registration: "local GPU"; device recorded in run log
+    dtype: float32
+    input: headline
+    mapping: "argmax class"
+    confidence: "probability of that class"
+    shares_forward_pass_with: sentientmarkets_prod
+
+  sentientmarkets_prod:
+    kind: fine_tuned
+    hf_model: ProsusAI/finbert
+    revision: 0bc2ac10dda6929bcb1f77ccc43c7ec5c424f031
+    derived_from: finbert_argmax     # same probabilities, one forward pass per headline
+    input: headline
+    score: "P(positive) - P(negative)"
+    mapping: "score > +0.04 -> positive; score < -0.04 -> negative; else neutral"
+    confidence: "abs(score)"
+    provenance: "pipeline/scoring/drivers.py:226 and pipeline/nlp/finbert.py at sentientmarkets-api origin/main 4a13f7c (2026-12-08)"
+
+  qwen35_9b:
+    kind: llm
+    provider: ollama
+    model: qwen3.5:9b-q4_K_M     # EXPLICIT tag. The bare `qwen3.5:9b` tag is a different artifact
+                                 # (digest fdf5fd4cd409, 6.6-7.6 GB multi-format) from the Q4_K_M build
+                                 # the pre-registration names (digest 56671c2ab938, 6.6 GB).
+    expected_digest_prefix: 56671c2ab938
+    host_env: OLLAMA_HOST        # Windows PC (RTX 5060 8 GB) reached over Tailscale from the Mac
+    ollama_server_version: null  # recorded in Phase 3 from GET /api/version
+    settings:
+      think: false               # lowest reasoning level available
+      format: *output_schema     # JSON-schema constrained decoding
+      options: {temperature: 0, seed: 2004278413, num_predict: 1024}
+    known_issue: >
+      ollama/ollama#14645: `format` reported ignored when think=false on some qwen3.5 builds
+      (Ollama 0.17.x). Phase 3 smoke checks JSON compliance on the PC's actual Ollama version.
+    latency_note: "includes the Tailscale hop; not directly comparable to API latency"
+    verified: {date: "2026-12-09", source: "https://ollama.com/library/qwen3.5/tags"}
+
+  claude_haiku_55:
+    kind: llm
+    provider: anthropic
+    model: claude-haiku-5-5
+    sdk: anthropic==2.18.0   # sends anthropic-version: 2026-10-21 (sampling params removed; any value -> 400)
+    settings:
+      thinking: {type: disabled}           # literal lowest; disabled is accepted at effort low/medium/high
+      output_config:
+        effort: low                        # default is medium on this model, so set explicitly
+        format: {type: json_schema, schema: *output_schema}
+      max_tokens: 1024
+      sampling: "none sent: non-default temperature/top_p/top_k return 400 (and any value 400s on API version 2026-10-21)"
+      fallbacks: none                      # no server-side fallbacks, no refusal-fallback middleware
+    main_run_transport: message_batches_if_settings_supported   # confirmed in Phase 2; latency pass is synchronous
+    verified:
+      date: "2026-12-09"
+      sources:
+        - https://platform.claude.com/docs/en/about-claude/pricing
+        - https://support.claude.com/en/articles/8114494-how-up-to-date-is-claude-s-training-data   # "trained on data up until June 2026"
+        - claude-api skill reference (model table cached 2026-11-03; thinking/effort/sampling rules)
+
+  claude_opus_55:
+    kind: llm
+    provider: anthropic
+    model: claude-opus-5-5
+    sdk: anthropic==2.18.0   # sends anthropic-version: 2026-10-21 (sampling params removed; any value -> 400)
+    settings:
+      thinking: {type: adaptive}           # cannot be disabled on this model ({type: disabled} -> 400 at every effort)
+      output_config:
+        effort: low                        # lowest available; default is medium, so set explicitly
+        format: {type: json_schema, schema: *output_schema}
+      max_tokens: 4096                     # thinking counts toward max_tokens; headroom avoids truncation
+      sampling: "none sent: temperature/top_p/top_k removed on this model (400)"
+      fallbacks: none
+    main_run_transport: message_batches_if_settings_supported
+    verified:
+      date: "2026-12-09"
+      sources:
+        - https://platform.claude.com/docs/en/about-claude/pricing
+        - https://support.claude.com/en/articles/8114494-how-up-to-date-is-claude-s-training-data   # "trained on data up until June 2026"
+        - claude-api skill reference (model table cached 2026-11-03; thinking/effort/sampling rules)
+
+  gemini_4_carbon:
+    kind: llm
+    provider: google
+    model: gemini-4-carbon
+    sdk: google-genai==3.8.0
+    api: generateContent           # documented default path; Interactions API is optional, not required
+    settings:
+      thinking_config: {thinking_level: LOW}   # lowest level; values low/medium(default)/high. Uppercase on
+                                               # generateContent, lowercase on Interactions. `minimal` and
+                                               # thinking_budget are rejected on Gemini 4.
+      response_mime_type: application/json
+      response_schema: *output_schema          # Gemini supports minimum/maximum, but we keep one shared schema
+      max_output_tokens: 4096                  # covers thinking + output combined
+      sampling: >
+        none sent: Google says "Remove temperature, top_p, and top_k from your requests.
+        If provided, they are ignored." Recorded as provider default.
+      tools: none
+    usage_fields: {thinking: thoughts_token_count}
+    knowledge_cutoff: "March 2026 per Google DeepMind model card (deepmind.google/models/model-cards/gemini-4-carbon/)"
+    verified:
+      date: "2026-12-09"
+      sources:
+        - https://aistudio.google.com/docs/models/gemini-4-carbon
+        - https://aistudio.google.com/docs/whats-new-gemini-4-carbon
+        - https://aistudio.google.com/docs/thinking
+        - https://aistudio.google.com/docs/pricing
+        - https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-4-carbon
+
+exploratory:   # never in the main tables; outputs/results/EXPLORATORY.md
+  E1_opus_high_effort:
+    base: claude_opus_55
+    override: {output_config: {effort: high}}
+    dataset: fresh
+    subset: hard
+    runs: [0]
+  E2_rulebook_prompt:
+    base: [qwen35_9b, claude_haiku_55, claude_opus_55, gemini_4_carbon]
+    prompt_version: v1_rules
+    dataset: fresh
+    runs: [0]
+  E3_haiku_adaptive:
+    base: claude_haiku_55
+    override: {thinking: {type: adaptive}, output_config: {effort: low}}
+    dataset: fresh
+    runs: [0]
+    purpose: "like-for-like read of C3 (same thinking mode as Opus)"

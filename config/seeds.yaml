@@ -1,0 +1,13 @@
+# All random seeds for the study. Drawn ONCE on 2026-12-09T10:36:33Z with
+# Python's secrets.randbits(31) (31 bits so every seed is a positive int32,
+# which Ollama's `seed` option accepts). Never edit after the first commit;
+# any change is a deviation and goes in docs/DEVIATIONS.md.
+drawn_at_utc: "2026-12-09T10:36:33Z"
+method: "secrets.randbits(31)"
+seeds:
+  label_shuffle: 1035135422          # tools/label.py: row order while labelling (all modes)
+  second_labeller_sample: 1220780028 # tools/sample.py: 100 ids for the second labeller
+  relabel_sample: 120055826          # tools/sample.py: 10% self-consistency relabel
+  latency_sample: 1295920802         # 100-item fresh-set sample for official latency (concurrency 1)
+  bootstrap: 380999647               # stats.py: all bootstrap resampling (10,000 resamples)
+  ollama_seed: 2004278413            # qwen35_9b: Ollama `seed` option
