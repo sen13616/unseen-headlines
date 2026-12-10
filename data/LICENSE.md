@@ -8,6 +8,8 @@ The labels, tags, notes and all other annotations in `data/fresh/` were made by 
 
 The `headline` text in those files belongs to the original publishers and posters. It is quoted unedited, for non-commercial research and the evaluation reported here. It is **not** covered by the CC BY 4.0 grant. Each row's `source` and `date` identify where it came from.
 
+**Posts on X are not redistributed.** For rows whose `source` is `X`, the public files carry only the post ID and its URL (`https://x.com/i/status/<id>`) in place of the text, as X's developer terms require. The text can be fetched again from X by post ID, except for posts deleted since. See `docs/DECISIONS.md` D34.
+
 ## Synthetic smoke-test headlines (`data/smoke/`)
 
 These are invented headlines about fictional companies, taken from the worked examples in `docs/LABELLING_GUIDELINES.md`. They are released under CC BY 4.0.

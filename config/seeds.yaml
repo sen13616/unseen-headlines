@@ -11,3 +11,5 @@ seeds:
   latency_sample: 1295920802         # 100-item fresh-set sample for official latency (concurrency 1)
   bootstrap: 380999647               # stats.py: all bootstrap resampling (10,000 resamples)
   ollama_seed: 2004278413            # qwen35_9b: Ollama `seed` option
+  # Added 2026-12-10T01:20:26Z (pre-freeze, Phase 1), same method; logged in docs/DEVIATIONS.md.
+  collect_sample: 1703958960         # tools/collect.py: per-week company draws, quota remainders, item picks

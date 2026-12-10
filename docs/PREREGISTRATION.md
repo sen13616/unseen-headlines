@@ -30,8 +30,8 @@ Two test sets are used. The fresh set is the primary one; PhraseBank is secondar
 | Labels | Hand-labelled under the Labelling Guidelines v1.0 | Original labels, unanimous among the annotators |
 | Dates | Published 1 September 2026 to the start of collection | Financial news from before 2014 |
 | Universe | US large caps only | Mostly Finnish companies, in English |
-| Mix | 70% news headlines, 30% Reddit or social posts, recorded per row in a source_type column (news or social) | News sentences only |
-| Licence | Own labels; headline text quoted for research | CC BY-NC-SA 3.0, non-commercial use only |
+| Mix | 70% news headlines, 30% posts on X (formerly Twitter) collected through X's paid API, recorded per row in a source_type column (news or social) | News sentences only |
+| Licence | Own labels; news headline text quoted for research; X posts published as post IDs only, per X's developer terms | CC BY-NC-SA 3.0, non-commercial use only |
 
 **Freeze rule.** The labelled fresh set is committed to the repo before any model is run, and its commit hash goes in the deviations log. Labels change after the freeze only for clear errors, which are logged; results are then reported on both the original and the corrected labels.
 
@@ -52,7 +52,7 @@ There are eight contestants, including Gemini 4 Carbon as a cross-provider check
 | 5 | Claude Haiku 5.5 | Cheap frontier LLM | Anthropic API | June 2026 ([source](https://support.claude.com/en/articles/8114494-how-up-to-date-is-claude-s-training-data)) | 0.10 / 0.50 |
 | 6 | Claude Opus 5.5 | Top frontier LLM | Anthropic API | June 2026 ([source](https://support.claude.com/en/articles/8114494-how-up-to-date-is-claude-s-training-data)) | 4 / 20 |
 | 7 | SentientMarkets narrative scorer | FinBERT, production label mapping | ProsusAI/finbert with the narrative layer's scoring: P(positive) minus P(negative), labelled using the production driver band (see Run protocol) | 2019; fine-tuned on PhraseBank | Free |
-| 8 | Gemini 4 Carbon | Cross-provider frontier LLM | Gemini API (paid tier) | March 2026, per the [DeepMind card](https://deepmind.google/models/model-cards/gemini-4-carbon/) | 4 / 20 ([pricing](https://ai.google.dev/gemini-api/docs/pricing)) |
+| 8 | Gemini 4 Carbon | Cross-provider frontier LLM | Gemini API (paid tier) | March 2026, per the [DeepMind card](https://deepmind.google/models/model-cards/gemini-4-carbon/) | 4 / 20 ([pricing](https://aistudio.google.com/docs/pricing)) |
 
 Haiku 5.5 and Opus 5.5 come from the same model family, so the gap between them shows what the bigger model buys on its own. Gemini 4 Carbon is Google's top model at the same list price as Opus 5.5, so it tests whether the result holds across providers. Contestants 3 and 7 are the same model with different labelling. Contestant 3 picks FinBERT's most likely class, the standard way to use it. Contestant 7 uses SentientMarkets' continuous score and its narrow production neutral band, so the gap between them shows how much the production mapping itself costs or gains. Contestant 7 scores headlines only: the article-level relevance filter, weighting and shrinkage in the narrative pipeline are outside this test. Source for the production logic: \`pipeline/nlp/finbert.py\` and \`pipeline/scoring/drivers.py:226\` at origin/main 4a13f7c (8 December 2026); the live Railway deployment was not checked.
 
@@ -103,7 +103,7 @@ The primary metric is **macro-F1 on the fresh set**: the F1 score for each of th
 | --- | --- | --- | --- |
 | C1 | Claude Opus 5.5 vs FinBERT | H1 | 95% CI of the difference excludes zero, after Holm correction across C1 and C2 |
 | C2 | Claude Haiku 5.5 vs SentientMarkets scorer | Should production switch to a cheap LLM? | Same rule as C1 |
-| C3 | Claude Opus 5.5 vs Claude Haiku 5.5 | H3 | Upper end of the 90% CI of (Opus minus Haiku) is below 3 points (standard equivalence test) |
+| C3 | Claude Opus 5.5 vs Claude Haiku 5.5 | H3 | Upper end of the 90% CI of (Opus minus Haiku) is below 3 points (one-sided non-inferiority test) |
 
 Every other pair of contestants is shown with its intervals in the leaderboard. A difference whose intervals overlap is described as a tie, never as a win.
 

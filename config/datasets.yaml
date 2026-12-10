@@ -1,11 +1,19 @@
 fresh:
   # Primary test set: hand-labelled by the study author (see docs/LABELLING_GUIDELINES.md).
-  labels: data/fresh/labels.csv
-  labels_second: data/fresh/labels_second.csv     # 100 ids, second labeller
-  labels_relabel: data/fresh/labels_relabel.csv   # 10% self-consistency relabel
-  labels_corrections: data/fresh/labels_corrections.csv  # post-freeze corrections only (labels.csv never edited after freeze)
-  columns: [id, date, source, source_type, ticker, headline, label, tags, notes, labeller]
-  hidden_while_labelling: [date, source, source_type]
+  # PRIVATE files (gitignored) hold the text of posts on X; PUBLIC files never do.
+  # See src/showdown/fresh.py and docs/DECISIONS.md D33.
+  collected: data/fresh/collected.csv                  # PRIVATE: collector output, label columns empty
+  labels_private: data/fresh/private/labels.csv        # PRIVATE: gold labels with full text; analyse.py reads this
+  labels: data/fresh/labels.csv                        # PUBLIC: redacted copy (X text -> post URL), committed at freeze
+  labels_second: data/fresh/labels_second.csv          # PUBLIC: 100 ids, second labeller (no text)
+  labels_relabel: data/fresh/labels_relabel.csv        # PUBLIC: 10% self-consistency relabel (no text)
+  labels_corrections: data/fresh/labels_corrections.csv  # post-freeze corrections only (labels never edited after freeze)
+  second_ids: data/fresh/samples/second_ids.txt        # PUBLIC: ids drawn by tools/sample.py
+  relabel_ids: data/fresh/samples/relabel_ids.txt      # PUBLIC
+  second_packet: data/fresh/private/second_packet.csv  # PRIVATE: id, ticker, headline for the second labeller
+  x_url_template: "https://x.com/i/status/{post_id}"
+  columns: [id, date, published_at, source, source_type, ticker, headline, url, post_id, label, tags, notes, labeller]
+  hidden_while_labelling: [date, published_at, source, source_type, url, post_id]
   label_values: [Positive, Neutral, Negative, Excluded]
   source_type_values: [news, social]
   tags: [mixed, relative, sarcasm-slang, rumour, multi-entity, unsure, expectations, analyst]

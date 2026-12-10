@@ -1309,6 +1309,7 @@ source = { editable = "." }
 dependencies = [
     { name = "anthropic" },
     { name = "google-genai" },
+    { name = "httpx" },
     { name = "huggingface-hub" },
     { name = "matplotlib" },
     { name = "numpy" },
@@ -1331,6 +1332,7 @@ dev = [
 requires-dist = [
     { name = "anthropic", specifier = "==2.18.0" },
     { name = "google-genai", specifier = "==3.8.0" },
+    { name = "httpx", specifier = "==0.29.0" },
     { name = "huggingface-hub", specifier = "==2.6.0" },
     { name = "matplotlib", specifier = "==3.11.2" },
     { name = "numpy", specifier = "==2.4.6" },

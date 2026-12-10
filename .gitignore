@@ -38,3 +38,8 @@ data/external/
 
 # NOTE: the API-call cache is deliberately NOT ignored: a fresh clone must be
 # able to regenerate every result without an API call (HARNESS_SPEC §14).
+
+# Fresh set: anything holding the text of posts on X stays private (docs/DECISIONS.md D33).
+# Public, committed: data/fresh/labels.csv (redacted), labels_second.csv, labels_relabel.csv, samples/.
+data/fresh/collected.csv
+data/fresh/private/

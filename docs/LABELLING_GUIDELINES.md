@@ -101,7 +101,7 @@ The spreadsheet has one row per headline and these columns:
 | --- | --- |
 | `id` | Running number |
 | `date` | Publication date, YYYY-MM-DD (hidden while labelling) |
-| `source` | Outlet or subreddit (hidden while labelling); a separate source_type column records news or social |
+| `source` | News outlet, or X for posts on X (hidden while labelling); a separate source_type column records news or social |
 | `ticker` | Company the label applies to |
 | `headline` | Exact text, not edited |
 | `label` | Positive / Neutral / Negative / Excluded |
@@ -113,7 +113,7 @@ The spreadsheet has one row per headline and these columns:
 
 All five are settled. They then move into the pre-registration note.
 
-- **Source mix:** 70% news headlines, 30% Reddit or social posts, so `sarcasm-slang` gets enough cases.
+- **Source mix:** 70% news headlines, 30% posts on X (formerly Twitter), so `sarcasm-slang` gets enough cases.
 - **Universe:** US large caps only, matching the SentientMarkets universe.
 - **Target size:** 400 headlines after exclusions. Collect about 450 to allow for them.
 - **Second labeller:** labels 100 headlines picked at random from the same 400, without seeing the first labels. The set stays at 400 unique headlines; the 100 are an overlap used to measure agreement, not extra coverage.

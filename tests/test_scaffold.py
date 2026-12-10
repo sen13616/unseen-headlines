@@ -96,6 +96,7 @@ def test_seeds_are_distinct_positive_int32():
         "latency_sample",
         "bootstrap",
         "ollama_seed",
+        "collect_sample",
     }
     assert set(seeds) == expected
     assert all(isinstance(v, int) and 0 < v < 2**31 for v in seeds.values())
@@ -106,9 +107,14 @@ def test_seeds_are_distinct_positive_int32():
 
 def test_datasets_config():
     d = load("datasets.yaml")
-    assert d["fresh"]["columns"] == [
-        "id", "date", "source", "source_type", "ticker", "headline", "label", "tags", "notes", "labeller",
+    from showdown import fresh
+
+    assert d["fresh"]["columns"] == fresh.COLUMNS == [
+        "id", "date", "published_at", "source", "source_type", "ticker", "headline", "url", "post_id",
+        "label", "tags", "notes", "labeller",
     ]
+    assert d["fresh"]["hidden_while_labelling"] == fresh.HIDDEN_WHILE_LABELLING
+    assert d["fresh"]["x_url_template"] == fresh.X_URL_TEMPLATE
     assert set(d["fresh"]["hard_tags"]) < set(d["fresh"]["tags"])
     pb = d["phrasebank"]
     assert re.fullmatch(r"[0-9a-f]{40}", pb["revision"])
@@ -147,6 +153,8 @@ SECRET_PATTERNS = [
     re.compile("sk-" + r"ant-[A-Za-z0-9_\-]{10,}"),
     re.compile("AI" + r"za[0-9A-Za-z_\-]{30,}"),
     re.compile("hf" + r"_[A-Za-z0-9]{30,}"),
+    re.compile("A" * 20 + r"[A-Za-z0-9%]{30,}"),      # X app bearer token
+    re.compile("gh" + r"[pousr]_[A-Za-z0-9]{30,}"),   # GitHub token
 ]
 
 
@@ -163,8 +171,36 @@ def test_no_secrets_in_repo_files():
     assert not hits, f"secret-looking strings in: {hits}"
 
 
+def test_private_fresh_files_are_gitignored():
+    """Anything that can hold the text of posts on X must never be committed (D33)."""
+    private = ["data/fresh/collected.csv", "data/fresh/private/labels.csv",
+               "data/fresh/private/second_packet.csv", "data/fresh/private/collect_log.jsonl",
+               "data/fresh/private/raw/x/abc.json", ".env"]
+    public = ["data/fresh/labels.csv", "data/fresh/labels_second.csv", "data/fresh/labels_relabel.csv",
+              "data/fresh/samples/second_ids.txt", ".env.example"]
+    def ignored(path):
+        return subprocess.run(["git", "check-ignore", "-q", "--no-index", path], cwd=ROOT).returncode == 0
+    assert all(ignored(p) for p in private), [p for p in private if not ignored(p)]
+    assert not any(ignored(p) for p in public), [p for p in public if ignored(p)]
+
+
+def test_universe():
+    with open(ROOT / "config/universe.csv", newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert list(rows[0]) == ["ticker", "company_name", "gics_sector", "cik", "company_group"]
+    assert len(rows) == 503 and len({r["ticker"] for r in rows}) == 503
+    groups = {}
+    for r in rows:
+        groups.setdefault(r["company_group"], []).append(r["ticker"])
+    assert len(groups) == 500
+    assert {g for g, t in groups.items() if len(t) > 1} == {"GOOG+GOOGL", "FOX+FOXA", "NWS+NWSA"}
+
+
 def test_env_example_has_only_empty_values():
     for line in (ROOT / ".env.example").read_text().splitlines():
         if line and not line.startswith("#"):
             key, _, value = line.partition("=")
             assert value == "", key
+    keys = {l.partition("=")[0] for l in (ROOT / ".env.example").read_text().splitlines()
+            if l and not l.startswith("#")}
+    assert {"FINNHUB_API_KEY", "X_BEARER_TOKEN"} <= keys

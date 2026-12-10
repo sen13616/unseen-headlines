@@ -1,0 +1,504 @@
+ticker,company_name,gics_sector,cik,company_group
+A,Agilent Technologies,Health Care,0001090872,A
+AAPL,Apple Inc.,Information Technology,0000320193,AAPL
+ABBV,AbbVie,Health Care,0001551152,ABBV
+ABNB,Airbnb,Consumer Discretionary,0001559720,ABNB
+ABT,Abbott Laboratories,Health Care,0000001800,ABT
+ACGL,Arch Capital Group,Financials,0000947484,ACGL
+ACN,Accenture,Information Technology,0001467373,ACN
+ADBE,Adobe Inc.,Information Technology,0000796343,ADBE
+ADI,Analog Devices,Information Technology,0000006281,ADI
+ADM,Archer Daniels Midland,Consumer Staples,0000007084,ADM
+ADP,Automatic Data Processing,Industrials,0000008670,ADP
+ADSK,Autodesk,Information Technology,0000769397,ADSK
+AEE,Ameren,Utilities,0001002910,AEE
+AEP,American Electric Power,Utilities,0000004904,AEP
+AFL,Aflac,Financials,0000004977,AFL
+AIG,American International Group,Financials,0000005272,AIG
+AIZ,Assurant,Financials,0001267238,AIZ
+AJG,Arthur J. Gallagher & Co.,Financials,0000354190,AJG
+AKAM,Akamai Technologies,Information Technology,0001086222,AKAM
+ALB,Albemarle Corporation,Materials,0000915913,ALB
+ALGN,Align Technology,Health Care,0001097149,ALGN
+ALL,Allstate,Financials,0000899051,ALL
+ALLE,Allegion,Industrials,0001579241,ALLE
+AMAT,Applied Materials,Information Technology,0000006951,AMAT
+AMCR,Amcor,Materials,0001748790,AMCR
+AMD,Advanced Micro Devices,Information Technology,0000002488,AMD
+AME,Ametek,Industrials,0001037868,AME
+AMGN,Amgen,Health Care,0000318154,AMGN
+AMP,Ameriprise Financial,Financials,0000820027,AMP
+AMT,American Tower,Real Estate,0001053507,AMT
+AMZN,Amazon,Consumer Discretionary,0001018724,AMZN
+ANET,Arista Networks,Information Technology,0001596532,ANET
+AON,Aon plc,Financials,0000315293,AON
+AOS,A. O. Smith,Industrials,0000091142,AOS
+APA,APA Corporation,Energy,0001841666,APA
+APD,Air Products,Materials,0000002969,APD
+APH,Amphenol,Information Technology,0000820313,APH
+APO,Apollo Global Management,Financials,0001858681,APO
+APP,AppLovin,Communication Services,0001751008,APP
+APTV,Aptiv,Consumer Discretionary,0001521332,APTV
+ARE,Alexandria Real Estate Equities,Real Estate,0001035443,ARE
+ARES,Ares Management,Financials,0001176948,ARES
+ATO,Atmos Energy,Utilities,0000731802,ATO
+AVGO,Broadcom,Information Technology,0001730168,AVGO
+AVY,Avery Dennison,Materials,0000008818,AVY
+AWK,American Water Works,Utilities,0001410636,AWK
+AXON,Axon Enterprise,Industrials,0001069183,AXON
+AXP,American Express,Financials,0000004962,AXP
+AZO,AutoZone,Consumer Discretionary,0000866787,AZO
+BA,Boeing,Industrials,0000012927,BA
+BAC,Bank of America,Financials,0000070858,BAC
+BALL,Ball Corporation,Materials,0000009389,BALL
+BAX,Baxter International,Health Care,0000010456,BAX
+BBY,Best Buy,Consumer Discretionary,0000764478,BBY
+BDX,Becton Dickinson,Health Care,0000010795,BDX
+BE,Bloom Energy,Industrials,0001664703,BE
+BEN,Franklin Resources,Financials,0000038777,BEN
+BF.B,Brown–Forman,Consumer Staples,0000014693,BF.B
+BG,Bunge Global,Consumer Staples,0001996862,BG
+BIIB,Biogen,Health Care,0000875045,BIIB
+BKNG,Booking Holdings,Consumer Discretionary,0001075531,BKNG
+BKR,Baker Hughes,Energy,0001701605,BKR
+BLK,BlackRock,Financials,0002012383,BLK
+BMY,Bristol Myers Squibb,Health Care,0000014272,BMY
+BNY,BNY Mellon,Financials,0001390777,BNY
+BR,Broadridge Financial Solutions,Industrials,0001383312,BR
+BRK.B,Berkshire Hathaway,Financials,0001067983,BRK.B
+BRO,Brown & Brown,Financials,0000079282,BRO
+BSX,Boston Scientific,Health Care,0000885725,BSX
+BX,Blackstone Inc.,Financials,0001393818,BX
+BXP,"BXP, Inc.",Real Estate,0001037540,BXP
+C,Citigroup,Financials,0000831001,C
+CAH,Cardinal Health,Health Care,0000721371,CAH
+CARR,Carrier Global,Industrials,0001783180,CARR
+CASY,Casey's,Consumer Staples,0000726958,CASY
+CAT,Caterpillar Inc.,Industrials,0000018230,CAT
+CB,Chubb Limited,Financials,0000896159,CB
+CBOE,Cboe Global Markets,Financials,0001374310,CBOE
+CBRE,CBRE Group,Real Estate,0001138118,CBRE
+CCI,Crown Castle,Real Estate,0001051470,CCI
+CCL,Carnival Corporation,Consumer Discretionary,0000815097,CCL
+CDNS,Cadence Design Systems,Information Technology,0000813672,CDNS
+CDW,CDW Corporation,Information Technology,0001402057,CDW
+CEG,Constellation Energy,Utilities,0001868275,CEG
+CF,CF Industries,Materials,0001324404,CF
+CFG,Citizens Financial Group,Financials,0000759944,CFG
+CHD,Church & Dwight,Consumer Staples,0000313927,CHD
+CHRW,C.H. Robinson,Industrials,0001043277,CHRW
+CHTR,Charter Communications,Communication Services,0001091667,CHTR
+CI,Cigna,Health Care,0001739940,CI
+CIEN,Ciena,Information Technology,0000936395,CIEN
+CINF,Cincinnati Financial,Financials,0000020286,CINF
+CL,Colgate-Palmolive,Consumer Staples,0000021665,CL
+CLX,Clorox,Consumer Staples,0000021076,CLX
+CMCSA,Comcast,Communication Services,0001166691,CMCSA
+CME,CME Group,Financials,0001156375,CME
+CMG,Chipotle Mexican Grill,Consumer Discretionary,0001058090,CMG
+CMI,Cummins,Industrials,0000026172,CMI
+CMS,CMS Energy,Utilities,0000811156,CMS
+CNC,Centene Corporation,Health Care,0001071739,CNC
+CNP,CenterPoint Energy,Utilities,0001130310,CNP
+COF,Capital One,Financials,0000927628,COF
+COHR,Coherent Corp.,Information Technology,0000820318,COHR
+COIN,Coinbase,Financials,0001679788,COIN
+COO,Cooper Companies (The),Health Care,0000711404,COO
+COP,ConocoPhillips,Energy,0001163165,COP
+COR,Cencora,Health Care,0001140859,COR
+COST,Costco,Consumer Staples,0000909832,COST
+CPAY,Corpay,Financials,0001175454,CPAY
+CPRT,Copart,Industrials,0000900075,CPRT
+CPT,Camden Property Trust,Real Estate,0000906345,CPT
+CRH,CRH plc,Materials,0000849395,CRH
+CRL,Charles River Laboratories,Health Care,0001100682,CRL
+CRM,Salesforce,Information Technology,0001108524,CRM
+CRWD,CrowdStrike,Information Technology,0001535527,CRWD
+CSCO,Cisco,Information Technology,0000858877,CSCO
+CSGP,CoStar Group,Real Estate,0001057352,CSGP
+CSX,CSX Corporation,Industrials,0000277948,CSX
+CTAS,Cintas,Industrials,0000723254,CTAS
+CTSH,Cognizant,Information Technology,0001058290,CTSH
+CVNA,Carvana,Consumer Discretionary,0001690820,CVNA
+CVS,CVS Health,Health Care,0000064803,CVS
+CVX,Chevron Corporation,Energy,0000093410,CVX
+D,Dominion Energy,Utilities,0000715957,D
+DAL,Delta Air Lines,Industrials,0000027904,DAL
+DASH,DoorDash,Consumer Discretionary,0001792789,DASH
+DD,DuPont,Industrials,0001666700,DD
+DDOG,Datadog,Information Technology,0001561550,DDOG
+DE,Deere & Company,Industrials,0000315189,DE
+DECK,Deckers Brands,Consumer Discretionary,0000910521,DECK
+DELL,Dell Technologies,Information Technology,0001571996,DELL
+DG,Dollar General,Consumer Staples,0000029534,DG
+DGX,Quest Diagnostics,Health Care,0001022079,DGX
+DHI,D. R. Horton,Consumer Discretionary,0000882184,DHI
+DHR,Danaher Corporation,Health Care,0000313616,DHR
+DIS,Walt Disney Company (The),Communication Services,0001744489,DIS
+DLR,Digital Realty,Real Estate,0001297996,DLR
+DLTR,Dollar Tree,Consumer Staples,0000935703,DLTR
+DOC,Healthpeak Properties,Real Estate,0000765880,DOC
+DOV,Dover Corporation,Industrials,0000029905,DOV
+DOW,Dow Inc.,Materials,0001751788,DOW
+DPZ,Domino's,Consumer Discretionary,0001286681,DPZ
+DRI,Darden Restaurants,Consumer Discretionary,0000940944,DRI
+DTE,DTE Energy,Utilities,0000936340,DTE
+DUK,Duke Energy,Utilities,0001326160,DUK
+DVA,DaVita,Health Care,0000927066,DVA
+DVN,Devon Energy,Energy,0001090012,DVN
+DXCM,Dexcom,Health Care,0001093557,DXCM
+EBAY,eBay Inc.,Consumer Discretionary,0001065088,EBAY
+ECHO,EchoStar,Communication Services,0001415404,ECHO
+ECL,Ecolab,Materials,0000031462,ECL
+ED,Consolidated Edison,Utilities,0001047862,ED
+EFX,Equifax,Industrials,0000033185,EFX
+EG,Everest Group,Financials,0001095073,EG
+EIX,Edison International,Utilities,0000827052,EIX
+EL,Estée Lauder Companies (The),Consumer Staples,0001001250,EL
+ELV,Elevance Health,Health Care,0001156039,ELV
+EME,Emcor,Industrials,0000105634,EME
+EMR,Emerson Electric,Industrials,0000032604,EMR
+EOG,EOG Resources,Energy,0000821189,EOG
+EQIX,Equinix,Real Estate,0001101239,EQIX
+EQT,EQT Corporation,Energy,0000033213,EQT
+ERIE,Erie Indemnity,Financials,0000922621,ERIE
+ES,Eversource Energy,Utilities,0000072741,ES
+ESS,Essex Property Trust,Real Estate,0000920522,ESS
+ETN,Eaton Corporation,Industrials,0001551182,ETN
+ETR,Entergy,Utilities,0000065984,ETR
+EVRG,Evergy,Utilities,0001711269,EVRG
+EW,Edwards Lifesciences,Health Care,0001099800,EW
+EXC,Exelon,Utilities,0001109357,EXC
+EXE,Expand Energy,Energy,0000895126,EXE
+EXPD,Expeditors International,Industrials,0000746515,EXPD
+EXPE,Expedia Group,Consumer Discretionary,0001324424,EXPE
+EXR,Extra Space Storage,Real Estate,0001289490,EXR
+F,Ford Motor Company,Consumer Discretionary,0000037996,F
+FANG,Diamondback Energy,Energy,0001539838,FANG
+FAST,Fastenal,Industrials,0000815556,FAST
+FCX,Freeport-McMoRan,Materials,0000831259,FCX
+FDS,FactSet,Financials,0001013237,FDS
+FDX,FedEx,Industrials,0001048911,FDX
+FDXF,FedEx Freight,Industrials,0002082247,FDXF
+FE,FirstEnergy,Utilities,0001031296,FE
+FERG,Ferguson Enterprises,Industrials,0002011641,FERG
+FFIV,"F5, Inc.",Information Technology,0001048695,FFIV
+FICO,Fair Isaac,Information Technology,0000814547,FICO
+FIS,Fidelity National Information Services,Financials,0001136893,FIS
+FISV,Fiserv,Financials,0000798354,FISV
+FITB,Fifth Third Bancorp,Financials,0000035527,FITB
+FIX,Comfort Systems USA,Industrials,0001035983,FIX
+FLEX,Flex Ltd.,Information Technology,0000866374,FLEX
+FOX,Fox Corporation (Class B),Communication Services,0001754301,FOX+FOXA
+FOXA,Fox Corporation (Class A),Communication Services,0001754301,FOX+FOXA
+FRT,Federal Realty Investment Trust,Real Estate,0000034903,FRT
+FSLR,First Solar,Information Technology,0001274494,FSLR
+FTNT,Fortinet,Information Technology,0001262039,FTNT
+FTV,Fortive,Industrials,0001659166,FTV
+GD,General Dynamics,Industrials,0000040533,GD
+GDDY,GoDaddy,Information Technology,0001609711,GDDY
+GE,GE Aerospace,Industrials,0000040545,GE
+GEHC,GE HealthCare,Health Care,0001932393,GEHC
+GEN,Gen Digital,Information Technology,0000849399,GEN
+GEV,GE Vernova,Industrials,0001996810,GEV
+GILD,Gilead Sciences,Health Care,0000882095,GILD
+GIS,General Mills,Consumer Staples,0000040704,GIS
+GL,Globe Life,Financials,0000320335,GL
+GLW,Corning Inc.,Information Technology,0000024741,GLW
+GM,General Motors,Consumer Discretionary,0001467858,GM
+GNRC,Generac,Industrials,0001474735,GNRC
+GOOG,Alphabet Inc. (Class C),Communication Services,0001652044,GOOG+GOOGL
+GOOGL,Alphabet Inc. (Class A),Communication Services,0001652044,GOOG+GOOGL
+GPC,Genuine Parts Company,Consumer Discretionary,0000040987,GPC
+GPN,Global Payments,Financials,0001123360,GPN
+GRMN,Garmin,Consumer Discretionary,0001121788,GRMN
+GS,Goldman Sachs,Financials,0000886982,GS
+GWW,W. W. Grainger,Industrials,0000277135,GWW
+HAL,Halliburton,Energy,0000045012,HAL
+HAS,Hasbro,Consumer Discretionary,0000046080,HAS
+HBAN,Huntington Bancshares,Financials,0000049196,HBAN
+HCA,HCA Healthcare,Health Care,0000860730,HCA
+HD,Home Depot (The),Consumer Discretionary,0000354950,HD
+HIG,Hartford (The),Financials,0000874766,HIG
+HII,Huntington Ingalls Industries,Industrials,0001501585,HII
+HLT,Hilton Worldwide,Consumer Discretionary,0001585689,HLT
+HON,Honeywell Technologies,Industrials,0000773840,HON
+HONA,Honeywell Aerospace,Industrials,0002089271,HONA
+HOOD,Robinhood Markets,Financials,0001783879,HOOD
+HPE,Hewlett Packard Enterprise,Information Technology,0001645590,HPE
+HPQ,HP Inc.,Information Technology,0000047217,HPQ
+HRL,Hormel Foods,Consumer Staples,0000048465,HRL
+HSIC,Henry Schein,Health Care,0001000228,HSIC
+HST,Host Hotels & Resorts,Real Estate,0001070750,HST
+HSY,Hershey Company (The),Consumer Staples,0000047111,HSY
+HUBB,Hubbell Incorporated,Industrials,0000048898,HUBB
+HUM,Humana,Health Care,0000049071,HUM
+HWM,Howmet Aerospace,Industrials,0000004281,HWM
+IBKR,Interactive Brokers,Financials,0001381197,IBKR
+IBM,IBM,Information Technology,0000051143,IBM
+ICE,Intercontinental Exchange,Financials,0001571949,ICE
+IDXX,Idexx Laboratories,Health Care,0000874716,IDXX
+IEX,IDEX Corporation,Industrials,0000832101,IEX
+IFF,International Flavors & Fragrances,Materials,0000051253,IFF
+ILMN,"Illumina, Inc.",Health Care,0001110803,ILMN
+INCY,Incyte,Health Care,0000879169,INCY
+INTC,Intel,Information Technology,0000050863,INTC
+INTU,Intuit,Information Technology,0000896878,INTU
+INVH,Invitation Homes,Real Estate,0001687229,INVH
+IP,International Paper,Materials,0000051434,IP
+IQV,IQVIA,Health Care,0001478242,IQV
+IR,Ingersoll Rand,Industrials,0001699150,IR
+IRM,Iron Mountain,Real Estate,0001020569,IRM
+ISRG,Intuitive Surgical,Health Care,0001035267,ISRG
+IT,Gartner,Information Technology,0000749251,IT
+ITW,Illinois Tool Works,Industrials,0000049826,ITW
+IVZ,Invesco,Financials,0000914208,IVZ
+J,Jacobs Solutions,Industrials,0000052988,J
+JBHT,J.B. Hunt,Industrials,0000728535,JBHT
+JBL,Jabil,Information Technology,0000898293,JBL
+JCI,Johnson Controls,Industrials,0000833444,JCI
+JKHY,Jack Henry & Associates,Financials,0000779152,JKHY
+JNJ,Johnson & Johnson,Health Care,0000200406,JNJ
+JPM,JPMorgan Chase,Financials,0000019617,JPM
+KDP,Keurig Dr Pepper,Consumer Staples,0001418135,KDP
+KEY,KeyCorp,Financials,0000091576,KEY
+KEYS,Keysight Technologies,Information Technology,0001601046,KEYS
+KHC,Kraft Heinz,Consumer Staples,0001637459,KHC
+KIM,Kimco Realty,Real Estate,0000879101,KIM
+KKR,KKR & Co.,Financials,0001404912,KKR
+KLAC,KLA Corporation,Information Technology,0000319201,KLAC
+KMB,Kimberly-Clark,Consumer Staples,0000055785,KMB
+KMI,Kinder Morgan,Energy,0001506307,KMI
+KO,Coca-Cola Company (The),Consumer Staples,0000021344,KO
+KR,Kroger,Consumer Staples,0000056873,KR
+L,Loews Corporation,Financials,0000060086,L
+LDOS,Leidos,Industrials,0001336920,LDOS
+LEN,Lennar,Consumer Discretionary,0000920760,LEN
+LH,Labcorp,Health Care,0000920148,LH
+LHX,L3Harris,Industrials,0000202058,LHX
+LII,Lennox International,Industrials,0001069202,LII
+LIN,Linde plc,Materials,0001707925,LIN
+LITE,Lumentum,Information Technology,0001633978,LITE
+LLY,Lilly (Eli),Health Care,0000059478,LLY
+LMT,Lockheed Martin,Industrials,0000936468,LMT
+LNT,Alliant Energy,Utilities,0000352541,LNT
+LOW,Lowe's,Consumer Discretionary,0000060667,LOW
+LRCX,Lam Research,Information Technology,0000707549,LRCX
+LULU,Lululemon Athletica,Consumer Discretionary,0001397187,LULU
+LUV,Southwest Airlines,Industrials,0000092380,LUV
+LVS,Las Vegas Sands,Consumer Discretionary,0001300514,LVS
+LYB,LyondellBasell,Materials,0001489393,LYB
+LYV,Live Nation Entertainment,Communication Services,0001335258,LYV
+MA,Mastercard,Financials,0001141391,MA
+MAA,Mid-America Apartment Communities,Real Estate,0000912595,MAA
+MAR,Marriott International,Consumer Discretionary,0001048286,MAR
+MAS,Masco,Industrials,0000062996,MAS
+MCD,McDonald's,Consumer Discretionary,0000063908,MCD
+MCHP,Microchip Technology,Information Technology,0000827054,MCHP
+MCK,McKesson Corporation,Health Care,0000927653,MCK
+MCO,Moody's Corporation,Financials,0001059556,MCO
+MDLZ,Mondelez International,Consumer Staples,0001103982,MDLZ
+MDT,Medtronic,Health Care,0001613103,MDT
+MET,MetLife,Financials,0001099219,MET
+META,Meta Platforms,Communication Services,0001326801,META
+MGM,MGM Resorts,Consumer Discretionary,0000789570,MGM
+MKC,McCormick & Company,Consumer Staples,0000063754,MKC
+MLM,Martin Marietta Materials,Materials,0000916076,MLM
+MMM,3M,Industrials,0000066740,MMM
+MNST,Monster Beverage,Consumer Staples,0000865752,MNST
+MO,Altria,Consumer Staples,0000764180,MO
+MOS,Mosaic Company (The),Materials,0001285785,MOS
+MPC,Marathon Petroleum,Energy,0001510295,MPC
+MPWR,Monolithic Power Systems,Information Technology,0001280452,MPWR
+MRK,Merck & Co.,Health Care,0000310158,MRK
+MRNA,Moderna,Health Care,0001682852,MRNA
+MRSH,Marsh McLennan,Financials,0000062709,MRSH
+MRVL,Marvell Technology,Information Technology,0001835632,MRVL
+MS,Morgan Stanley,Financials,0000895421,MS
+MSCI,MSCI,Financials,0001408198,MSCI
+MSFT,Microsoft,Information Technology,0000789019,MSFT
+MSI,Motorola Solutions,Information Technology,0000068505,MSI
+MTB,M&T Bank,Financials,0000036270,MTB
+MTD,Mettler Toledo,Health Care,0001037646,MTD
+MU,Micron Technology,Information Technology,0000723125,MU
+NCLH,Norwegian Cruise Line Holdings,Consumer Discretionary,0001513761,NCLH
+NDAQ,"Nasdaq, Inc.",Financials,0001120193,NDAQ
+NDSN,Nordson Corporation,Industrials,0000072331,NDSN
+NEE,NextEra Energy,Utilities,0000753308,NEE
+NEM,Newmont,Materials,0001164727,NEM
+NFLX,Netflix,Communication Services,0001065280,NFLX
+NI,NiSource,Utilities,0001111711,NI
+NKE,"Nike, Inc.",Consumer Discretionary,0000320187,NKE
+NOC,Northrop Grumman,Industrials,0001133421,NOC
+NOW,ServiceNow,Information Technology,0001373715,NOW
+NRG,NRG Energy,Utilities,0001013871,NRG
+NSC,Norfolk Southern,Industrials,0000702165,NSC
+NTAP,NetApp,Information Technology,0001002047,NTAP
+NTRS,Northern Trust,Financials,0000073124,NTRS
+NUE,Nucor,Materials,0000073309,NUE
+NVDA,Nvidia,Information Technology,0001045810,NVDA
+NVR,"NVR, Inc.",Consumer Discretionary,0000906163,NVR
+NWS,News Corp (Class B),Communication Services,0001564708,NWS+NWSA
+NWSA,News Corp (Class A),Communication Services,0001564708,NWS+NWSA
+NXPI,NXP Semiconductors,Information Technology,0001413447,NXPI
+O,Realty Income,Real Estate,0000726728,O
+ODFL,Old Dominion,Industrials,0000878927,ODFL
+OKE,Oneok,Energy,0001039684,OKE
+OKTA,Okta,Information Technology,,OKTA
+OMC,Omnicom Group,Communication Services,0000029989,OMC
+ON,ON Semiconductor,Information Technology,0001097864,ON
+ORCL,Oracle Corporation,Information Technology,0001341439,ORCL
+ORLY,O'Reilly Automotive,Consumer Discretionary,0000898173,ORLY
+OTIS,Otis Worldwide,Industrials,0001781335,OTIS
+OXY,Occidental Petroleum,Energy,0000797468,OXY
+P,Everpure,Information Technology,0001474432,P
+PANW,Palo Alto Networks,Information Technology,0001327567,PANW
+PAYX,Paychex,Industrials,0000723531,PAYX
+PCAR,Paccar,Industrials,0000075362,PCAR
+PCG,PG&E Corporation,Utilities,0001004980,PCG
+PEG,Public Service Enterprise Group,Utilities,0000788784,PEG
+PEP,PepsiCo,Consumer Staples,0000077476,PEP
+PFE,Pfizer,Health Care,0000078003,PFE
+PFG,Principal Financial Group,Financials,0001126328,PFG
+PG,Procter & Gamble,Consumer Staples,0000080424,PG
+PGR,Progressive Corporation,Financials,0000080661,PGR
+PH,Parker Hannifin,Industrials,0000076334,PH
+PHM,PulteGroup,Consumer Discretionary,0000822416,PHM
+PKG,Packaging Corporation of America,Materials,0000075677,PKG
+PLD,Prologis,Real Estate,0001045609,PLD
+PLTR,Palantir Technologies,Information Technology,0001321655,PLTR
+PM,Philip Morris International,Consumer Staples,0001413329,PM
+PNC,PNC Financial Services,Financials,0000713676,PNC
+PNR,Pentair,Industrials,0000077360,PNR
+PNW,Pinnacle West Capital,Utilities,0000764622,PNW
+PODD,Insulet Corporation,Health Care,0001145197,PODD
+PPG,PPG Industries,Materials,0000079879,PPG
+PPL,PPL Corporation,Utilities,0000922224,PPL
+PRU,Prudential Financial,Financials,0001137774,PRU
+PSA,Public Storage,Real Estate,0001393311,PSA
+PSKY,Paramount Skydance Corporation,Communication Services,0002041610,PSKY
+PSX,Phillips 66,Energy,0001534701,PSX
+PTC,PTC Inc.,Information Technology,0000857005,PTC
+PWR,Quanta Services,Industrials,0001050915,PWR
+PYPL,PayPal,Financials,0001633917,PYPL
+Q,Qnity Electronics,Information Technology,0002058873,Q
+QCOM,Qualcomm,Information Technology,0000804328,QCOM
+RCL,Royal Caribbean Group,Consumer Discretionary,0000884887,RCL
+RDDT,Reddit,Communication Services,0001713445,RDDT
+REG,Regency Centers,Real Estate,0000910606,REG
+REGN,Regeneron Pharmaceuticals,Health Care,0000872589,REGN
+RF,Regions Financial Corporation,Financials,0001281761,RF
+RJF,Raymond James Financial,Financials,0000720005,RJF
+RL,Ralph Lauren Corporation,Consumer Discretionary,0001037038,RL
+RMD,ResMed|,Health Care,0000943819,RMD
+ROK,Rockwell Automation,Industrials,0001024478,ROK
+ROL,"Rollins, Inc.",Industrials,0000084839,ROL
+ROP,Roper Technologies,Information Technology,0000882835,ROP
+ROST,Ross Stores,Consumer Discretionary,0000745732,ROST
+RSG,Republic Services,Industrials,0001060391,RSG
+RTX,RTX Corporation,Industrials,0000101829,RTX
+RVTY,Revvity,Health Care,0000031791,RVTY
+SBAC,SBA Communications,Real Estate,0001034054,SBAC
+SBUX,Starbucks,Consumer Discretionary,0000829224,SBUX
+SCHW,Charles Schwab Corporation,Financials,0000316709,SCHW
+SHW,Sherwin-Williams,Materials,0000089800,SHW
+SJM,J.M. Smucker Company (The),Consumer Staples,0000091419,SJM
+SLB,Schlumberger,Energy,0000087347,SLB
+SMCI,Supermicro,Information Technology,0001375365,SMCI
+SN,SharkNinja,Consumer Discretionary,,SN
+SNA,Snap-on,Industrials,0000091440,SNA
+SNDK,Sandisk,Information Technology,0002023554,SNDK
+SNPS,Synopsys,Information Technology,0000883241,SNPS
+SO,Southern Company,Utilities,0000092122,SO
+SOLV,Solventum,Health Care,0001964738,SOLV
+SPG,Simon Property Group,Real Estate,0001063761,SPG
+SPGI,S&P Global,Financials,0000064040,SPGI
+SRE,Sempra,Utilities,0001032208,SRE
+STE,Steris,Health Care,0001757898,STE
+STLD,Steel Dynamics,Materials,0001022671,STLD
+STT,State Street Corporation,Financials,0000093751,STT
+STX,Seagate Technology,Information Technology,0001137789,STX
+STZ,Constellation Brands,Consumer Staples,0000016918,STZ
+SW,Smurfit Westrock,Materials,0002005951,SW
+SWK,Stanley Black & Decker,Industrials,0000093556,SWK
+SWKS,Skyworks Solutions,Information Technology,0000004127,SWKS
+SYF,Synchrony Financial,Financials,0001601712,SYF
+SYK,Stryker Corporation,Health Care,0000310764,SYK
+SYY,Sysco,Consumer Staples,0000096021,SYY
+T,AT&T,Communication Services,0000732717,T
+TDG,TransDigm Group,Industrials,0001260221,TDG
+TDY,Teledyne Technologies,Information Technology,0001094285,TDY
+TECH,Bio-Techne,Health Care,0000842023,TECH
+TEL,TE Connectivity,Information Technology,0001385157,TEL
+TER,Teradyne,Information Technology,0000097210,TER
+TFC,Truist Financial,Financials,0000092230,TFC
+TGT,Target Corporation,Consumer Staples,0000027419,TGT
+TJX,TJX Companies,Consumer Discretionary,0000109198,TJX
+TKO,TKO Group Holdings,Communication Services,0001973266,TKO
+TMO,Thermo Fisher Scientific,Health Care,0000097745,TMO
+TMUS,T-Mobile US,Communication Services,0001283699,TMUS
+TPL,Texas Pacific Land Corporation,Energy,0001811074,TPL
+TPR,"Tapestry, Inc.",Consumer Discretionary,0001116132,TPR
+TRGP,Targa Resources,Energy,0001389170,TRGP
+TRMB,Trimble Inc.,Information Technology,0000864749,TRMB
+TROW,T. Rowe Price,Financials,0001113169,TROW
+TRV,Travelers Companies (The),Financials,0000086312,TRV
+TSCO,Tractor Supply,Consumer Discretionary,0000916365,TSCO
+TSLA,"Tesla, Inc.",Consumer Discretionary,0001318605,TSLA
+TSN,Tyson Foods,Consumer Staples,0000100493,TSN
+TT,Trane Technologies,Industrials,0001466258,TT
+TTWO,Take-Two Interactive,Communication Services,0000946581,TTWO
+TWLO,Twilio,Information Technology,,TWLO
+TXN,Texas Instruments,Information Technology,0000097476,TXN
+TXT,Textron,Industrials,0000217346,TXT
+TYL,Tyler Technologies,Information Technology,0000860731,TYL
+UAL,United Airlines Holdings,Industrials,0000100517,UAL
+UBER,Uber,Industrials,0001543151,UBER
+UDR,"UDR, Inc.",Real Estate,0000074208,UDR
+UHS,Universal Health Services,Health Care,0000352915,UHS
+ULTA,Ulta Beauty,Consumer Discretionary,0001403568,ULTA
+UNH,UnitedHealth Group,Health Care,0000731766,UNH
+UNP,Union Pacific Corporation,Industrials,0000100885,UNP
+UPS,United Parcel Service,Industrials,0001090727,UPS
+URI,United Rentals,Industrials,0001067701,URI
+USB,U.S. Bancorp,Financials,0000036104,USB
+V,Visa Inc.,Financials,0001403161,V
+VEEV,Veeva Systems,Health Care,0001393052,VEEV
+VICI,Vici Properties,Real Estate,0001705696,VICI
+VLO,Valero Energy,Energy,0001035002,VLO
+VLTO,Veralto,Industrials,0001967680,VLTO
+VMC,Vulcan Materials Company,Materials,0001396009,VMC
+VMRK,Vivmark Residential,Real Estate,0000906107,VMRK
+VRSK,Verisk Analytics,Industrials,0001442145,VRSK
+VRSN,Verisign,Information Technology,0001014473,VRSN
+VRT,Vertiv,Industrials,0001674101,VRT
+VRTX,Vertex Pharmaceuticals,Health Care,0000875320,VRTX
+VST,Vistra Corp.,Utilities,0001692819,VST
+VTR,Ventas,Real Estate,0000740260,VTR
+VTRS,Viatris,Health Care,0001792044,VTRS
+VYLR,Vylor,Consumer Staples,,VYLR
+VZ,Verizon,Communication Services,0000732712,VZ
+WAB,Wabtec,Industrials,0000943452,WAB
+WAT,Waters Corporation,Health Care,0001000697,WAT
+WDAY,"Workday, Inc.",Information Technology,0001327811,WDAY
+WDC,Western Digital,Information Technology,0000106040,WDC
+WEC,WEC Energy Group,Utilities,0000783325,WEC
+WELL,Welltower,Real Estate,0000766704,WELL
+WFC,Wells Fargo,Financials,0000072971,WFC
+WM,Waste Management,Industrials,0000823768,WM
+WMB,Williams Companies,Energy,0000107263,WMB
+WMT,Walmart,Consumer Staples,0000104169,WMT
+WRB,W. R. Berkley Corporation,Financials,0000011544,WRB
+WSM,"Williams-Sonoma, Inc.",Consumer Discretionary,0000719955,WSM
+WST,West Pharmaceutical Services,Health Care,0000105770,WST
+WTW,Willis Towers Watson,Financials,0001140536,WTW
+WY,Weyerhaeuser,Real Estate,0000106535,WY
+WYNN,Wynn Resorts,Consumer Discretionary,0001174922,WYNN
+XEL,Xcel Energy,Utilities,0000072903,XEL
+XOM,ExxonMobil,Energy,0002115436,XOM
+XYL,Xylem Inc.,Industrials,0001524472,XYL
+XYZ,"Block, Inc.",Financials,0001512673,XYZ
+YUM,Yum! Brands,Consumer Discretionary,0001041061,YUM
+ZBH,Zimmer Biomet,Health Care,0001136869,ZBH
+ZBRA,Zebra Technologies,Information Technology,0000877212,ZBRA
+ZTS,Zoetis,Health Care,0001555280,ZTS

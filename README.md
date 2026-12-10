@@ -2,7 +2,7 @@
 
 A pre-registered benchmark. It compares eight financial sentiment classifiers on the same hand-labelled US large-cap headlines, all published on or after 1 September 2026, after every contestant's training data ends. It also measures what each point of accuracy costs.
 
-> **Status: harness under construction (Phase 0 of 6).** No model has seen any test headline. There are no results yet.
+> **Status: harness under construction (Phase 1 of 6: collection and labelling tools).** No model has seen any test headline. There are no results yet.
 
 ## Pre-registration
 
@@ -27,16 +27,48 @@ The LLMs run at the lowest available reasoning setting. For Claude Haiku 5.5 thi
 
 ## Data
 
-- **Fresh set (primary):** about 400 headlines (70% news, 30% social), hand-labelled. Stored in `data/fresh/` once labelling is finished.
+- **Fresh set (primary):** about 400 items, hand-labelled: 70% news headlines (Finnhub company news) and 30% posts on X (X API full-archive search). All are about S&P 500 companies ([`config/universe.csv`](config/universe.csv), as of 2026-12-10) and were published from 1 September 2026 to the start of collection.
 - **Financial PhraseBank (secondary):** the `sentences_allagree` subset (2,264 sentences), downloaded at run time at a pinned revision. Not redistributed (CC BY-NC-SA 3.0).
+
+### Posts on X are published as post IDs only
+
+X's Developer Policy lets us share post IDs, not post text. So:
+
+- The full fresh set, including the text of posts on X, lives only in gitignored private files: `data/fresh/collected.csv` and everything under `data/fresh/private/`.
+- The public file `data/fresh/labels.csv` is made by `python -m showdown.tools.redact`. In it, each row from X keeps its post ID, label and tags, but its text is replaced by the post URL (`https://x.com/i/status/<id>`). News rows are unchanged.
+- `freeze.py` records the SHA-256 of both the private file and the committed public file in `FREEZE.json`. `analyse.py` reads the private file. Anyone with X API access can fetch the text again from the post IDs, apart from posts deleted since.
+- The second-labeller and relabel files (`labels_second.csv`, `labels_relabel.csv`) and the sample id lists hold no text, so they are public.
+
+## Building the fresh set
+
+**1. Collect** (needs `FINNHUB_API_KEY` and `X_BEARER_TOKEN` in `.env`; see [`config/collect.yaml`](config/collect.yaml)):
+
+```bash
+uv run python -m showdown.tools.collect --dry-run   # plan, X reads and cost; no API calls
+uv run python -m showdown.tools.collect             # writes data/fresh/collected.csv
+```
+
+The collector spreads about 450 rows evenly over every ISO week from 2026-09-01 to the day before the run. In each week it draws companies in a seeded random order, with at most one row per company per source. It applies only mechanical rules: the date window, X spam filters, and exact and near-duplicate removal. Judging relevance is left to the labeller. X reads have a hard budget (6,000 by default) and are counted the way X bills them. Raw responses are cached privately, so a re-run never pays twice. The per-week log goes to `data/fresh/private/collect_log.jsonl`.
+
+**2. Label** (blind: date, source, source type, URL and post ID are hidden):
+
+```bash
+uv run python -m showdown.tools.label main --labeller AS      # all rows; resumable
+uv run python -m showdown.tools.sample                         # draw the second-labeller and relabel samples
+uv run python -m showdown.tools.label second --labeller XY     # second labeller, 100 rows, from the private packet
+uv run python -m showdown.tools.label relabel --labeller AS    # 10% self-consistency relabel, about a week later
+uv run python -m showdown.tools.redact                         # write the public data/fresh/labels.csv
+```
+
+Keys: `p` positive, `n` negative, `g` neutral, `x` excluded (asks for a reason), then tag digits, then an optional note. `a` adds a row with the same text for another ticker (multi-entity), `z` undoes the last answer, and `q` saves and quits. Every answer is saved at once.
 
 ## Layout
 
 ```
-config/            contestants, pricing, datasets, seeds
+config/            contestants, pricing, datasets, seeds, collect settings, S&P 500 universe
 prompts/v1/        the frozen LLM prompt (approved in Phase 2)
 docs/              pre-registration, labelling guidelines, decisions, deviations
-data/fresh/        labelled fresh set (added after labelling)
+data/fresh/        public labelled fresh set (redacted) and samples; private/ is gitignored
 data/smoke/        synthetic smoke-test headlines
 src/showdown/      harness: contestants/, cache, run, freeze, metrics, stats, analyse, tools/
 outputs/           predictions/ (raw, per contestant x dataset x run) and results/
@@ -49,7 +81,7 @@ Requires [uv](https://docs.astral.sh/uv/) and Python 3.11. All dependencies are 
 
 ```bash
 uv sync
-cp .env.example .env   # fill in API keys; OLLAMA_HOST points at the machine running Ollama
+cp .env.example .env   # fill in keys; OLLAMA_HOST points at the machine running Ollama
 uv run pytest
 ```
 

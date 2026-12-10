@@ -1,0 +1,78 @@
+# Headline collector settings (src/showdown/tools/collect.py). See docs/DECISIONS.md D26-D36.
+# Pre-freeze config: changing it after collection starts is logged in docs/DEVIATIONS.md.
+
+universe: config/universe.csv            # S&P 500 as of 2026-12-10 (503 tickers, 500 companies)
+window_start: "2026-09-01"               # first date (UTC) a row may be published
+# window_end defaults to the day before the run (UTC); override with --end YYYY-MM-DD.
+
+total_target: 450                        # ~400 after exclusions
+news_share: 0.70                         # 70% news (315), 30% X posts (135)
+# Each ISO week (Monday-Sunday, UTC) in the window gets an equal quota per source.
+# Remainders go to weeks chosen with the seeded RNG. Weeks are clipped to the window.
+
+per_company_week: 1                      # at most 1 row per company per week per source
+
+dedup:
+  # Exact: identical after normalising (lowercase, URLs and $cashtags removed,
+  # punctuation stripped, whitespace collapsed). Near: word-set Jaccard >= threshold.
+  near_jaccard: 0.80
+
+news:
+  provider: finnhub
+  base_url: https://finnhub.io/api/v1    # basePath /api/v1 per finnhub.io/static/swagger.json
+  path: /company-news                    # params symbol, from, to (YYYY-MM-DD)
+  auth_header: X-Finnhub-Token           # header, not the `token` query param, so the key never appears in a URL
+  key_env: FINNHUB_API_KEY
+  min_interval_s: 0.10                   # well under the 30 calls/second cap on every plan
+  max_retries: 5                         # on 429 / 5xx, exponential backoff
+  verified:
+    date: "2026-12-10"
+    sources:
+      - https://finnhub.io/static/swagger.json   # auth (token param or X-Finnhub-Token header), 429 on limit, 30 calls/s cap
+      - https://raw.githubusercontent.com/Finnhub-Stock-API/finnhub-python/master/finnhub/client.py   # /company-news, symbol/from/to
+    note: The HTML docs at finnhub.io/docs are client-rendered and could not be read. The Pro-tier per-minute quota was not confirmed; the collector backs off on 429.
+
+x:
+  provider: x_api_v2
+  base_url: https://api.x.com
+  path: /2/tweets/search/all             # full-archive search; pay-per-use and Enterprise only
+  key_env: X_BEARER_TOKEN                # sent as "Authorization: Bearer ..."
+  query_suffix: "lang:en -is:retweet -is:reply"
+  # One company = one parenthesised OR of its cashtags, e.g. "($GOOG OR $GOOGL) lang:en -is:retweet -is:reply".
+  # Parentheses matter: since 2026-12-04, X applies OR before AND.
+  cashtag_overrides:
+    # X cashtags are alphanumeric. Untested guesses for the two dotted tickers; a 400 on
+    # a query is logged and that company is skipped.
+    BRK.B: [BRK.B]
+    BF.B: [BF.B]
+  max_results: 10                        # smallest page X allows (10-500); billing is per post returned
+  max_pages_per_company_week: 1          # one page per company draw, then move to the next company
+  window: random_day                     # each draw searches one seeded-random UTC day inside the week,
+                                         # so posts aren't all from the end of the week (results are newest-first)
+  # No post.fields / expansions are requested: the default fields are id and text, so no author
+  # data is ever returned. created_at is decoded from the post ID (snowflake).
+  max_post_reads: 6000                   # HARD budget, counted per post returned (X's billing unit)
+  price_per_post_read_usd: 0.005         # pay-per-use "Posts: Read", $5 per 1,000
+  # Reads are spread evenly: each ISO week may use at most max_post_reads / n_weeks.
+  min_interval_s: 3.1                    # limit is 1 request/s and 300 per 15 min per app (= 1 per 3 s)
+  max_retries: 5
+  spam_filters:
+    max_cashtags: 3                      # drop posts with more than 3 cashtags
+    min_words: 5                         # drop posts under 5 words (URLs don't count as words)
+    max_link_fraction: 0.5               # drop posts where URLs are more than half the non-space characters
+  verified:
+    date: "2026-12-10"
+    sources:
+      - https://docs.x.com/x-api/posts/search/introduction
+      - https://docs.x.com/x-api/posts/search-all-posts
+      - https://docs.x.com/x-api/getting-started/pricing
+      - https://docs.x.com/x-api/fundamentals/post-cap
+      - https://docs.x.com/x-api/fundamentals/rate-limits
+      - https://docs.x.com/x-api/posts/search/integrate/build-a-query
+      - https://docs.x.com/x-api/posts/search/integrate/operators
+      - https://docs.x.com/developer-terms/policy
+
+outputs:
+  collected: data/fresh/collected.csv              # gitignored: holds X text
+  log: data/fresh/private/collect_log.jsonl        # gitignored: per-week draws, kept and dropped rows
+  raw_cache: data/fresh/private/raw                # gitignored: raw API responses, so a re-run never re-bills X
