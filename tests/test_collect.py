@@ -363,3 +363,35 @@ def test_cli_refuses_without_keys(tmp_config, monkeypatch):
     monkeypatch.delenv("FINNHUB_API_KEY", raising=False)
     monkeypatch.delenv("X_BEARER_TOKEN", raising=False)
     assert C.main(["--end", "2026-09-13", "--config", str(p), "--env-file", str(empty_env)]) == 2
+
+
+def test_news_pick_within_company_week_is_seeded_random(cfg, tmp_path):
+    """With many headlines for one company in its sampled week, the kept one is chosen by
+    the seeded RNG: not the first, latest or most prominent item Finnhub returns."""
+    p = tmp_path / "one.csv"
+    fresh.write_rows(p, [{"ticker": "ONE", "company_name": "One", "gics_sector": "X", "cik": "",
+                          "company_group": "ONE"}], ["ticker", "company_name", "gics_sector", "cik", "company_group"])
+    one = C.load_universe(p)
+    cfg["total_target"], cfg["news_share"] = 1, 1.0           # one news row, no X
+    end = dt.date(2026, 9, 6)
+
+    def pick(seed):
+        api = MockApis(news_per_symbol=20)                     # items come back oldest -> newest
+        plan = C.make_plan(cfg, seed, end)
+        http = C.Http(httpx.Client(transport=httpx.MockTransport(api)), None, sleep=lambda s: None)
+        rows = C.collect(cfg, plan, one, {"news": C.NewsSource(cfg["news"], http, FAKE_FINNHUB),
+                                          "x": C.XSource(cfg["x"], http, FAKE_BEARER, 1, 6000)},
+                         seed, lambda e: None, out=lambda *a: None)
+        assert len(rows) == 1 and not any(r.url.path.endswith("/search/all") for r in api.requests)
+        return rows[0]["headline"]
+
+    candidates = [uniq_text("ONE", "2026-09-01", k) for k in range(20)]
+    picks = [pick(seed) for seed in range(12)]
+    assert all(h in candidates for h in picks)
+    assert picks == [pick(seed) for seed in range(12)]                     # same seed, same pick
+    assert len(set(picks)) >= 5                                            # varies with the seed
+    assert {candidates.index(h) for h in picks} - {0, 19}                  # not just first or latest
+    # exactly the item the seeded permutation puts first
+    for seed, h in zip(range(12), picks):
+        first = np.random.default_rng([seed, 0, C.SOURCE_CODE["news"], 1]).permutation(20)[0]
+        assert h == candidates[int(first)]

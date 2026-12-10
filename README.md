@@ -36,7 +36,7 @@ X's Developer Policy lets us share post IDs, not post text. So:
 
 - The full fresh set, including the text of posts on X, lives only in gitignored private files: `data/fresh/collected.csv` and everything under `data/fresh/private/`.
 - The public file `data/fresh/labels.csv` is made by `python -m showdown.tools.redact`. In it, each row from X keeps its post ID, label and tags, but its text is replaced by the post URL (`https://x.com/i/status/<id>`). News rows are unchanged.
-- `freeze.py` records the SHA-256 of both the private file and the committed public file in `FREEZE.json`. `analyse.py` reads the private file. Anyone with X API access can fetch the text again from the post IDs, apart from posts deleted since.
+- `FREEZE.json` records the SHA-256 of the committed public file, the SHA-256 of the private file with its text column removed, and one SHA-256 per X row's text. If a post is deleted on X, its text is wiped from the private file within 24 hours. The freeze check still passes and reports that row as "text deleted at source". Before the real run, a compliance check looks up every post ID and wipes any that are gone. `analyse.py` reads the private file. Predictions never store text. (Built in Phase 4; see `docs/DECISIONS.md` D41.) Anyone with X API access can fetch the text again from the post IDs, apart from posts deleted since.
 - The second-labeller and relabel files (`labels_second.csv`, `labels_relabel.csv`) and the sample id lists hold no text, so they are public.
 
 ## Building the fresh set
