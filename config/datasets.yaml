@@ -55,5 +55,5 @@ phrasebank:
 
 smoke:
   path: data/smoke/smoke.csv
-  columns: [id, ticker, headline, label, tags]
+  columns: [id, ticker, company_name, headline, label, tags]
   notes: Synthetic headlines from the Labelling Guidelines' worked examples. Plumbing checks only; never reported.

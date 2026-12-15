@@ -66,7 +66,7 @@ class Qwen(LLMContestant):
         self.warmup()
 
     def warmup(self) -> None:
-        system, user = self.prompt.system, self.prompt.render(*WARMUP)
+        system, user = self.prompt.system, self.prompt.render(**WARMUP)
         self.call_with_backoff(system, user)
         running = {m.model: m for m in self.client.ps().models}
         m = running.get(self.cfg["model"])

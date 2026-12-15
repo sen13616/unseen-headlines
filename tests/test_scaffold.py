@@ -127,10 +127,11 @@ def test_smoke_set():
         rows = list(csv.DictReader(f))
     assert len(rows) == 14
     assert [r["id"] for r in rows] == [f"s{i}" for i in range(1, 15)]
+    assert list(rows[0]) == load("datasets.yaml")["smoke"]["columns"]
     tags = set(load("datasets.yaml")["fresh"]["tags"])
     for r in rows:
         assert r["label"] in LABELS
-        assert r["ticker"] and r["headline"]
+        assert r["ticker"] and r["company_name"] and r["headline"]
         assert set(t for t in r["tags"].split(";") if t) <= tags
 
 

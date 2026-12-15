@@ -110,7 +110,7 @@ class FinbertModel:
         self.load()
         cache = self.ctx.cache
         key = make_key(contestant=PROBS_NAMESPACE, model=self.model_id, settings=self.settings(),
-                       prompt_version=None, prompt_sha256=None, ticker=None, text=item.text,
+                       prompt_version=None, prompt_sha256=None, ticker=None, company_name=None, text=item.text,
                        run_index=run_index)
         rec = cache.get(PROBS_NAMESPACE, key)
         if rec is None:
@@ -156,7 +156,7 @@ class FinbertContestant(Contestant):
         from showdown.contestants.llm import WARMUP
 
         self.shared.load()
-        self.shared._forward(WARMUP[1])   # not cached, not scored
+        self.shared._forward(WARMUP["headline"])   # not cached, not scored
 
     def compute(self, item: Item, run_index, key) -> dict:
         rec = self.shared.probs(item, run_index)

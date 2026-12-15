@@ -1,6 +1,6 @@
 """Common interface for the eight contestants (HARNESS_SPEC §3).
 
-Every contestant takes an :class:`~showdown.datasets.Item` (ticker + text) and gives
+Every contestant takes an :class:`~showdown.datasets.Item` (ticker, company name, text) and gives
 ``{label: positive|neutral|negative, confidence: [0, 1]}``, or ``label = None``
 (scored wrong) after an LLM parse failure. :meth:`Contestant.run` handles the
 cache, concurrency and bookkeeping; a subclass implements :meth:`compute` for one
@@ -125,7 +125,8 @@ class Contestant:
         return make_key(contestant=self.id, model=self.model, settings=self.settings(),
                         prompt_version=getattr(self.prompt, "version", None),
                         prompt_sha256=getattr(self.prompt, "sha256", None),
-                        ticker=item.ticker, text=item.text, run_index=run_index)
+                        ticker=item.ticker, company_name=item.company_name, text=item.text,
+                        run_index=run_index)
 
     def _finalise(self, body: dict, item: Item, run_index: int | str, key: str) -> dict:
         return {
@@ -138,6 +139,7 @@ class Contestant:
             "prompt_sha256": getattr(self.prompt, "sha256", None),
             "run_index": run_index,
             "ticker": item.ticker,
+            "company_name": item.company_name,
             "input_sha256": item.text_sha256,
             "timestamp_utc": utc_now(),
             **body,

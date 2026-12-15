@@ -1,7 +1,7 @@
 """Disk cache of every contestant call (HARNESS_SPEC §2, docs/DECISIONS.md D51).
 
 The key is the SHA-256 of the canonical JSON of (contestant, model ID, settings,
-prompt version and prompt SHA-256, ticker, input text, run index). Re-running never
+prompt version and prompt SHA-256, ticker, company name, input text, run index). Re-running never
 re-bills a cached call, and a fresh clone with the committed cache regenerates
 every result without an API call (§14).
 
@@ -30,7 +30,8 @@ class PrivacyError(RuntimeError):
 
 
 def make_key(*, contestant: str, model: str, settings: dict, prompt_version: str | None,
-             prompt_sha256: str | None, ticker: str | None, text: str, run_index: int | str) -> str:
+             prompt_sha256: str | None, ticker: str | None, company_name: str | None, text: str,
+             run_index: int | str) -> str:
     fields = {
         "contestant": contestant,
         "model": model,
@@ -38,6 +39,7 @@ def make_key(*, contestant: str, model: str, settings: dict, prompt_version: str
         "prompt_version": prompt_version,
         "prompt_sha256": prompt_sha256,
         "ticker": ticker,
+        "company_name": company_name,
         "input_sha256": sha256_text(text),
         "run_index": run_index,
     }

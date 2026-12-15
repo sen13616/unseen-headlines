@@ -28,7 +28,8 @@ from showdown.pricing import price_for
 from showdown.prompts import Prompt
 
 # Synthetic warm-up input (smoke set s12): sent once before a latency pass, never cached or scored.
-WARMUP = ("SOYL", "Soylent Co to present at investor conference next week")
+WARMUP = {"ticker": "SOYL", "company_name": "Soylent Co",
+          "headline": "Soylent Co to present at investor conference next week"}
 TRANSIENT_STATUS = {408, 409, 425, 429}
 TRANSIENT_NAMES = {"APIConnectionError", "APITimeoutError", "ConnectError", "ConnectTimeout",
                    "ReadTimeout", "WriteTimeout", "PoolTimeout", "RemoteProtocolError", "ReadError"}
@@ -99,13 +100,14 @@ class LLMContestant(Contestant):
         return self.cfg["model"]
 
     def request_text(self, item: Item) -> tuple[str, str]:
-        return self.prompt.system, self.prompt.render(item.ticker, item.text)
+        return self.prompt.system, self.prompt.render(ticker=item.ticker, company_name=item.company_name,
+                                                      headline=item.text)
 
     def call(self, system: str, user: str) -> Attempt:
         raise NotImplementedError
 
     def warmup(self) -> None:
-        a = self.call_with_backoff(self.prompt.system, self.prompt.render(*WARMUP))
+        a = self.call_with_backoff(self.prompt.system, self.prompt.render(**WARMUP))
         price = price_for(self.pricing_model, self.ctx.prices)
         self.info["warmup_cost_usd"] = price.list_cost(a.input_tokens, a.output_tokens)
 

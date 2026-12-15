@@ -22,7 +22,7 @@ from showdown.contestants.claude import Claude
 from showdown.contestants.finbert import FinbertModel, argmax_label, prod_label
 from showdown.contestants.llm import parse_output
 from showdown.contestants.registry import ORDER, build
-from showdown.datasets import FreezeGateError, Item, load_items, load_smoke
+from showdown.datasets import FreezeGateError, Item, company_names, load_items, load_smoke
 from showdown.pricing import load_prices
 from showdown.prompts import PromptError, load_prompt
 
@@ -174,26 +174,58 @@ def one(cid, ctx):
 
 # ---------------------------------------------------------------- prompt
 
-def test_prompt_v1_is_the_approved_draft_and_renders_safely():
+def test_prompt_v1_is_the_approved_wording_and_renders_safely():
     p = load_prompt("v1")
-    assert p.system == "You classify the sentiment of financial headlines for the stock of one named company."
+    assert p.system == ("You classify the sentiment of financial news headlines and social media posts "
+                        "for the stock of one named company.")
+    assert "read only this text, would you expect" in p.user_template
+    assert "Use only the text itself." in p.user_template
+    assert "headline" not in p.user_template.replace("{headline}", "")
     assert p.user_template.endswith('{"label": "positive" | "neutral" | "negative", "confidence": <number between 0 and 1>}')
-    out = p.render("ACME", "Acme beats on {ticker} revenue")
-    assert "Company ticker: ACME\nHeadline: Acme beats on {ticker} revenue\n" in out   # no re-expansion
-    assert "Company ticker: N/A\n" in p.render(None, "Operating profit rose")         # PhraseBank
+    out = p.render(ticker="ACME", company_name="Acme {ticker} Corp", headline="Acme beats on {ticker} revenue")
+    # One pass: braces inside the name or the text are never re-expanded.
+    assert "\nCompany: Acme {ticker} Corp (ticker: ACME)\nText: Acme beats on {ticker} revenue\n" in out
     assert '{"label": "positive"' in out
+    pb = p.render(ticker=None, company_name=None, headline="Operating profit rose")     # PhraseBank
+    assert "\nCompany: N/A\nText: Operating profit rose\n" in pb and "ticker:" not in pb
+
+
+def test_prompt_refuses_a_ticker_without_its_company_name():
+    p = load_prompt("v1")
+    for name in (None, "", "  "):
+        with pytest.raises(PromptError, match="no company name for ticker ACME"):
+            p.render(ticker="ACME", company_name=name, headline="Acme beats")
+    with pytest.raises(PromptError, match="without a ticker"):
+        p.render(ticker=None, company_name="Acme Corp", headline="Acme beats")
+
+
+def test_company_names_come_from_the_universe_and_smoke_carries_its_own():
+    names = company_names()
+    assert len(names) == 503
+    assert names["VYLR"] == "Vylor" and names["AAPL"] == "Apple Inc." and names["RMD"] == "ResMed"
+    assert all(n and n == n.strip() for n in names.values())
+    smoke = load_smoke()
+    assert all(it.ticker and it.company_name for it in smoke)
+    assert {it.ticker: it.company_name for it in smoke}["SOYL"] == "Soylent Co"
 
 
 def test_prompt_rejects_crlf_and_missing_placeholders(tmp_path):
     d = tmp_path / "v9"
     d.mkdir()
     (d / "system.txt").write_bytes(b"sys\r\n")
-    (d / "user.txt").write_bytes(b"{ticker} {headline}\n")
+    (d / "user.txt").write_bytes(b"{company_name} (ticker: {ticker}) {headline}\n")
     with pytest.raises(PromptError, match="carriage return"):
         load_prompt("v9", root=tmp_path)
     (d / "system.txt").write_bytes(b"sys\n")
-    (d / "user.txt").write_bytes(b"{ticker} only\n")
+    assert load_prompt("v9", root=tmp_path).render(ticker="T", company_name="N", headline="h") == "N (ticker: T) h"
+    (d / "user.txt").write_bytes(b"{company_name} (ticker: {ticker}) only\n")
     with pytest.raises(PromptError, match="headline"):
+        load_prompt("v9", root=tmp_path)
+    (d / "user.txt").write_bytes(b"{ticker} {headline}\n")
+    with pytest.raises(PromptError, match="company_name"):
+        load_prompt("v9", root=tmp_path)
+    (d / "user.txt").write_bytes(b"{company_name} {ticker} {headline}\n")     # both present, span broken
+    with pytest.raises(PromptError, match="exactly once"):
         load_prompt("v9", root=tmp_path)
 
 
@@ -228,11 +260,12 @@ def test_parse_output_is_strict(text, expected):
 
 def test_cache_key_depends_on_every_field():
     base = dict(contestant="c", model="m", settings={"a": 1}, prompt_version="v1", prompt_sha256="p",
-                ticker="T", text="headline", run_index=0)
+                ticker="T", company_name="T Corp", text="headline", run_index=0)
     k = make_key(**base)
     assert k == make_key(**dict(base))
     for field, val in [("contestant", "d"), ("model", "n"), ("settings", {"a": 2}), ("prompt_version", "v2"),
-                       ("prompt_sha256", "q"), ("ticker", "U"), ("text", "headline!"), ("run_index", 1)]:
+                       ("prompt_sha256", "q"), ("ticker", "U"), ("company_name", "T Inc."), ("text", "headline!"),
+                       ("run_index", 1)]:
         assert make_key(**{**base, field: val}) != k, field
     assert make_key(**{**base, "settings": {"b": 1, "a": 1}}) == make_key(**{**base, "settings": {"a": 1, "b": 1}})
 
@@ -320,7 +353,7 @@ def test_claude_request_is_exactly_the_configured_settings(ctx):
         assert kw["thinking"] == thinking
         assert kw["output_config"] == {"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}}
         assert kw["system"] == load_prompt("v1").system
-        assert kw["messages"][0]["content"].count("Company ticker: ACME") == 1
+        assert kw["messages"][0]["content"].count("\nCompany: Acme Corp (ticker: ACME)\n") == 1
 
 
 def test_claude_parse_failure_retries_once_then_null(ctx):
@@ -363,7 +396,7 @@ def test_transport_exhaustion_leaves_item_uncached(ctx):
 
 
 def test_non_public_raw_output_stays_private(ctx, tmp_path):
-    item = Item(id="x1", ticker="ZORB", text=SECRET_TEXT, public_text=False)
+    item = Item(id="x1", ticker="ZORB", company_name="Zorblax Holdings", text=SECRET_TEXT, public_text=False)
     echo = f"The headline '{SECRET_TEXT}' sounds good"
     ctx.clients["anthropic"] = FakeAnthropic([claude_msg(echo), claude_msg(echo)])
     [p] = one("claude_haiku_55", ctx).run([item], 0)
@@ -397,7 +430,8 @@ def test_claude_batch_round_trip_resume_and_cache(ctx):
     assert preds[0].cost_usd_actual == pytest.approx(preds[0].cost_usd / 2)
     assert len(fake.messages.batches.created) == 2
     sync_params = {"model": "claude-haiku-5-5", **c.settings(), "system": c.prompt.system,
-                   "messages": [{"role": "user", "content": c.prompt.render(items[0].ticker, items[0].text)}]}
+                   "messages": [{"role": "user", "content": c.prompt.render(ticker=items[0].ticker, company_name=items[0].company_name,
+                                                                    headline=items[0].text)}]}
     assert fake.messages.batches.created[0][0]["params"] == sync_params or \
         sync_params in [r["params"] for r in fake.messages.batches.created[0]]
     again = one("claude_haiku_55", ctx).run(items, 0)        # all cached: no new batch
@@ -500,7 +534,8 @@ def test_latency_pass_uses_concurrency_one_and_separate_cache(ctx, tmp_path):
 
 
 def test_latency_sample_is_seeded():
-    items = [Item(id=str(i), ticker="T", text=f"h{i}", public_text=True) for i in range(1, 451)]
+    items = [Item(id=str(i), ticker="T", company_name="T Corp", text=f"h{i}", public_text=True)
+             for i in range(1, 451)]
     a = runmod.latency_sample(items, 123, 100)
     assert len(a) == 100 and a == runmod.latency_sample(list(reversed(items)), 123, 100)
     assert a != runmod.latency_sample(items, 124, 100)

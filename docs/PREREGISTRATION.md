@@ -60,11 +60,11 @@ Estimated API cost for three runs over both test sets (about 8,000 calls per mod
 
 ## Run protocol
 
-Every contestant gets the same input (the headline plus the ticker it applies to) and returns the same output: one label and a confidence between 0 and 1. All main runs execute on one machine, a Windows 11 PC (Ryzen 7 7700, 32 GB RAM, RTX 5060 8 GB), so every local contestant runs on the same hardware.
+Every contestant gets the same input (the headline or post, plus the name and ticker of the company it applies to) and returns the same output: one label and a confidence between 0 and 1. All main runs execute on one machine, a Windows 11 PC (Ryzen 7 7700, 32 GB RAM, RTX 5060 8 GB), so every local contestant runs on the same hardware.
 
 **LLMs (contestants 4, 5, 6, 8)**
 
-- **One frozen prompt for all of them**, zero-shot, committed to the repo before the first run. It contains the core question and the three label definitions from the Labelling Guidelines, not the twelve decision rules. Wording is never tuned on test headlines.
+- **One frozen prompt for all of them**, zero-shot, committed to the repo before the first run. It contains the core question and the three label definitions from the Labelling Guidelines, not the twelve decision rules. It gives the company's name, from the study's S&P 500 list, as well as its ticker, because some tickers (e.g. VYLR, spun off in October 2026) postdate the models' training data; PhraseBank items get "Company: N/A". Wording is never tuned on test headlines.
 - **Output:** JSON `{"label": "positive|neutral|negative", "confidence": 0.0-1.0}`. If the output won't parse, retry once. If it still fails, the answer is counted as wrong and the failure is logged.
 - **Settings:** the lowest available reasoning or effort level, which is what a production pipeline scoring thousands of headlines would actually use. That is thinking disabled at effort low for Haiku 5.5; adaptive thinking at effort low for Opus 5.5, whose thinking cannot be turned off; thinking level LOW for Gemini 4 Carbon; and thinking off for Qwen. Haiku and Opus therefore differ in thinking mode as well as size, which exploratory run E3 addresses. No web search or tools. Temperature 0 where the API allows it; otherwise the default, recorded.
 - **Repeats:** three full runs per model. The primary score is the mean macro-F1 across the three runs. Run-to-run agreement is reported too.

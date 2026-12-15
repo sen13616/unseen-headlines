@@ -1,9 +1,14 @@
-"""Test items as contestants see them: ``{id, ticker, text}`` and nothing else.
+"""Test items as contestants see them: ``{id, ticker, company_name, text}`` and nothing else.
 
 An :class:`Item` carries no gold label, date or source, so no contestant can be
 handed one by mistake. ``public_text`` says whether the text may appear in a
 committed file: smoke and news headlines may; posts on X (post IDs only, D34) and
 PhraseBank sentences (licence, D8) may not.
+
+``company_name`` is what the LLM prompt names alongside the ticker (D64). Fresh-set
+items take it from ``config/universe.csv`` (:func:`company_names`); the synthetic
+smoke items carry their made-up names in ``smoke.csv``; PhraseBank items have neither
+ticker nor name.
 
 Until the freeze gate exists (Phase 4) and passes, only ``smoke`` can be loaded.
 """
@@ -28,6 +33,7 @@ class FreezeGateError(RuntimeError):
 class Item:
     id: str
     ticker: str | None
+    company_name: str | None
     text: str
     public_text: bool
 
@@ -40,7 +46,15 @@ def load_smoke(path: Path | None = None) -> list[Item]:
     path = ROOT / load_yaml("config/datasets.yaml")["smoke"]["path"] if path is None else Path(path)
     with open(path, newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
-    return [Item(id=r["id"], ticker=r["ticker"] or None, text=r["headline"], public_text=True) for r in rows]
+    return [Item(id=r["id"], ticker=r["ticker"] or None, company_name=r["company_name"] or None,
+                 text=r["headline"], public_text=True) for r in rows]
+
+
+def company_names(path: Path | None = None) -> dict[str, str]:
+    """``{ticker: company_name}`` from ``config/universe.csv``, names exactly as written there."""
+    path = ROOT / "config" / "universe.csv" if path is None else Path(path)
+    with open(path, newline="", encoding="utf-8") as f:
+        return {r["ticker"]: r["company_name"] for r in csv.DictReader(f)}
 
 
 def load_items(dataset: str, **kw) -> list[Item]:
