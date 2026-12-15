@@ -38,7 +38,7 @@ TAG_KEYS = {str(i + 1): t for i, t in enumerate(TAGS)}
 MODE_CODE = {"main": 0, "second": 1, "relabel": 2}
 ANSWER_COLUMNS = ["id", "ticker", "label", "tags", "notes", "labeller"]
 BREAK_EVERY = 50
-ADDED_RE = re.compile(r"added row: same text as id (\S+)")
+ADDED_RE = re.compile(r"added row: same text as id (\d+)")
 
 HELP = """\
   p = Positive   n = Negative   g = Neutral   x = Excluded (asks for a reason)
@@ -153,7 +153,7 @@ class Labeller:
                 return
         new_id = str(max(int(r["id"]) for r in self.items if str(r["id"]).isdigit()) + 1)
         row = {**parent, "id": new_id, "ticker": ticker, "label": "", "tags": "", "labeller": "",
-               "notes": f"added row: same text as id {parent['id']}"}
+               "carried_over": "", "notes": f"added row: same text as id {parent['id']}"}
         siblings = [k for k, r in enumerate(self.items)
                     if r["id"] == parent["id"] or _parent_of(r) == parent["id"]]
         self.items.insert(max(siblings) + 1, row)

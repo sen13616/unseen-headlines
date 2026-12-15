@@ -26,12 +26,14 @@ Two test sets are used. The fresh set is the primary one; PhraseBank is secondar
 
 |  | Fresh set (primary) | Financial PhraseBank (secondary) |
 | --- | --- | --- |
-| Size | 400 headlines after exclusions (about 450 collected) | 2,264 sentences, the `sentences_allagree` subset ([dataset card](https://huggingface.co/datasets/takala/financial_phrasebank)) |
+| Size | 400 headlines after exclusions (480 collected, after mechanical pre-screens) | 2,264 sentences, the `sentences_allagree` subset ([dataset card](https://huggingface.co/datasets/takala/financial_phrasebank)) |
 | Labels | Hand-labelled under the Labelling Guidelines v1.0 | Original labels, unanimous among the annotators |
-| Dates | Published 1 September 2026 to the start of collection | Financial news from before 2014 |
+| Dates | Published 1 September to 9 December 2026 (15 ISO weeks, spread evenly) | Financial news from before 2014 |
 | Universe | US large caps only | Mostly Finnish companies, in English |
 | Mix | 70% news headlines, 30% posts on X (formerly Twitter) collected through X's paid API, recorded per row in a source_type column (news or social) | News sentences only |
 | Licence | Own labels; news headline text quoted for research; X posts published as post IDs only, per X's developer terms | CC BY-NC-SA 3.0, non-commercial use only |
+
+**Collection pre-screens.** Collection applies only mechanical rules, and the labeller judges everything else. A news headline is kept only if it contains the company's ticker or name, case-insensitive. Names are matched with suffixes such as Inc., Corp. or Holdings removed, plus a fixed list of common short names (e.g. Google for Alphabet); for dual-class companies any of the tickers or names counts. A post on X is kept only if it contains the company's cashtag or name and no link. Posts with more than three cashtags or fewer than five words are dropped, and exact and near-duplicate text is removed across the whole set. When a sampled company has nothing that passes in its sampled week, another company is drawn. The rules and the name list are in the repository (`config/collect.yaml`, `config/universe.csv`).
 
 **Freeze rule.** The labelled fresh set is committed to the repo before any model is run, and its commit hash goes in the deviations log. Labels change after the freeze only for clear errors, which are logged; results are then reported on both the original and the corrected labels.
 

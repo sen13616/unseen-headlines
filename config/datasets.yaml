@@ -12,8 +12,8 @@ fresh:
   relabel_ids: data/fresh/samples/relabel_ids.txt      # PUBLIC
   second_packet: data/fresh/private/second_packet.csv  # PRIVATE: id, ticker, headline for the second labeller
   x_url_template: "https://x.com/i/status/{post_id}"
-  columns: [id, date, published_at, source, source_type, ticker, headline, url, post_id, label, tags, notes, labeller]
-  hidden_while_labelling: [date, published_at, source, source_type, url, post_id]
+  columns: [id, date, published_at, source, source_type, ticker, headline, url, post_id, label, tags, notes, labeller, carried_over]
+  hidden_while_labelling: [date, published_at, source, source_type, url, post_id, carried_over]
   label_values: [Positive, Neutral, Negative, Excluded]
   source_type_values: [news, social]
   tags: [mixed, relative, sarcasm-slang, rumour, multi-entity, unsure, expectations, analyst]

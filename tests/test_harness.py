@@ -546,7 +546,8 @@ def test_latency_sample_is_seeded():
 def test_check_commit_rules_and_repo_is_clean():
     from showdown.tools.check_commit import check, private_reason
 
-    for p in [".env", ".env.local", "data/fresh/collected.csv", "data/fresh/private/labels.csv",
+    for p in [".env", ".env.local", "data/fresh/collected.csv", "data/fresh/private/labels.csv", "data/fresh/private/v1/labels.csv",
+              "data/fresh/private/v1/MANIFEST.json", "data/fresh/private/labels.csv.20261215T120000Z.bak", "data/fresh/private/collect_v2_log.jsonl",
               "data/fresh/labels.csv.bak", "data/backup.zip", "data/fresh/labels copy.csv",
               "data/external/lm_dict/x.csv", "outputs/private/raw/a.json", "data/x/labels (1).csv"]:
         assert private_reason(p), p

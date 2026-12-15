@@ -1,12 +1,19 @@
-# Headline collector settings (src/showdown/tools/collect.py). See docs/DECISIONS.md D26-D36.
+# Headline collector settings (src/showdown/tools/collect.py). See docs/DECISIONS.md D26-D36, D65-D71.
 # Pre-freeze config: changing it after collection starts is logged in docs/DEVIATIONS.md.
+#
+# This is re-collection v2 (2026-12-15): same universe, window, weeks and mechanics as v1, plus
+# mechanical pre-screens (company must be named; no links in X posts), a new seed and 480 rows.
+# The v1 settings are this file at commit 5fc69e1; v1's private files are archived in
+# data/fresh/private/v1/ by the first real v2 run.
+version: 2
+seed: collect_sample_v2                  # key in config/seeds.yaml
 
 universe: config/universe.csv            # S&P 500 as of 2026-12-10 (503 tickers, 500 companies)
 window_start: "2026-09-01"               # first date (UTC) a row may be published
-# window_end defaults to the day before the run (UTC); override with --end YYYY-MM-DD.
+window_end: "2026-12-09"                 # last date (UTC): the same 15 ISO weeks as v1 (--end overrides)
 
-total_target: 450                        # ~400 after exclusions
-news_share: 0.70                         # 70% news (315), 30% X posts (135)
+total_target: 480                        # ~400 after exclusions
+news_share: 0.70                         # 70% news (336), 30% X posts (144)
 # Each ISO week (Monday-Sunday, UTC) in the window gets an equal quota per source.
 # Remainders go to weeks chosen with the seeded RNG. Weeks are clipped to the window.
 
@@ -17,8 +24,19 @@ dedup:
   # punctuation stripped, whitespace collapsed). Near: word-set Jaccard >= threshold.
   near_jaccard: 0.80
 
+# Company mentions (v2 pre-screen). A headline or post names the company if it contains, as a
+# whole word and case-insensitively, one of the group's tickers (news only), cashtags (X only),
+# company names with these trailing suffixes stripped, or aliases (config/universe.csv `aliases`).
+mention:
+  strip_suffixes: [Inc, Incorporated, Corp, Corporation, Co, Company, Companies, Holdings, Holding,
+                   Group, plc, Ltd, Limited, LLC, LP, NV, SA, AG]
+  no_suffix_strip: [NWS+NWSA]            # "News Corp" would become "News", which is in every other headline
+  ticker_case_sensitive: false           # true = tickers match only in upper case (see D66)
+
 news:
   provider: finnhub
+  prescreen:
+    require_mention: true                # keep a headline only if it names the company (ticker or name)
   base_url: https://finnhub.io/api/v1    # basePath /api/v1 per finnhub.io/static/swagger.json
   path: /company-news                    # params symbol, from, to (YYYY-MM-DD)
   auth_header: X-Finnhub-Token           # header, not the `token` query param, so the key never appears in a URL
@@ -51,7 +69,7 @@ x:
                                          # so posts aren't all from the end of the week (results are newest-first)
   # No post.fields / expansions are requested: the default fields are id and text, so no author
   # data is ever returned. created_at is decoded from the post ID (snowflake).
-  max_post_reads: 6000                   # HARD budget, counted per post returned (X's billing unit)
+  max_post_reads: 4000                   # HARD budget for v2, counted per post returned (X's billing unit); $20
   price_per_post_read_usd: 0.005         # pay-per-use "Posts: Read", $5 per 1,000
   # Reads are spread evenly: each ISO week may use at most max_post_reads / n_weeks.
   min_interval_s: 3.1                    # limit is 1 request/s and 300 per 15 min per app (= 1 per 3 s)
@@ -59,7 +77,10 @@ x:
   spam_filters:
     max_cashtags: 3                      # drop posts with more than 3 cashtags
     min_words: 5                         # drop posts under 5 words (URLs don't count as words)
-    max_link_fraction: 0.5               # drop posts where URLs are more than half the non-space characters
+    max_link_fraction: 0.5               # v1 rule; in v2 drop_urls removes every post with a link anyway
+  prescreen:
+    drop_urls: true                      # drop any post containing a URL (http://, https:// or www.)
+    require_mention: true                # keep a post only if it has the company's cashtag or name
   verified:
     date: "2026-12-10"
     sources:
@@ -74,5 +95,18 @@ x:
 
 outputs:
   collected: data/fresh/collected.csv              # gitignored: holds X text
-  log: data/fresh/private/collect_log.jsonl        # gitignored: per-week draws, kept and dropped rows
-  raw_cache: data/fresh/private/raw                # gitignored: raw API responses, so a re-run never re-bills X
+  labels: data/fresh/private/labels.csv            # gitignored: the labelling file, with carried-over labels
+  log: data/fresh/private/collect_v2_log.jsonl     # gitignored: per-week draws, kept and dropped rows
+  raw_cache: data/fresh/private/raw                # gitignored: raw API responses, shared with v1, so a re-run
+                                                   # (or a v1 request repeated exactly) never re-bills X
+
+# The first real v2 run moves v1's private files here (copy, check SHA-256, then remove the
+# original) and writes MANIFEST.json. Labels are carried over from archive/labels.csv (D70).
+archive:
+  dir: data/fresh/private/v1
+  files:                                           # repo-relative paths; missing files are skipped
+    - data/fresh/collected.csv
+    - data/fresh/private/labels.csv
+    - data/fresh/private/collect_log.jsonl
+    - data/fresh/private/second_packet.csv
+  v1_log: data/fresh/private/collect_log.jsonl     # read by --dry-run for v1's billed X reads (counts only)

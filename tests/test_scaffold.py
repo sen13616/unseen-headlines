@@ -97,6 +97,7 @@ def test_seeds_are_distinct_positive_int32():
         "bootstrap",
         "ollama_seed",
         "collect_sample",
+        "collect_sample_v2",
     }
     assert set(seeds) == expected
     assert all(isinstance(v, int) and 0 < v < 2**31 for v in seeds.values())
@@ -111,7 +112,7 @@ def test_datasets_config():
 
     assert d["fresh"]["columns"] == fresh.COLUMNS == [
         "id", "date", "published_at", "source", "source_type", "ticker", "headline", "url", "post_id",
-        "label", "tags", "notes", "labeller",
+        "label", "tags", "notes", "labeller", "carried_over",
     ]
     assert d["fresh"]["hidden_while_labelling"] == fresh.HIDDEN_WHILE_LABELLING
     assert d["fresh"]["x_url_template"] == fresh.X_URL_TEMPLATE
@@ -174,7 +175,8 @@ def test_no_secrets_in_repo_files():
 
 def test_private_fresh_files_are_gitignored():
     """Anything that can hold the text of posts on X must never be committed (D33)."""
-    private = ["data/fresh/collected.csv", "data/fresh/private/labels.csv",
+    private = ["data/fresh/collected.csv", "data/fresh/private/labels.csv", "data/fresh/private/v1/labels.csv",
+              "data/fresh/private/v1/MANIFEST.json", "data/fresh/private/labels.csv.20261215T120000Z.bak", "data/fresh/private/collect_v2_log.jsonl",
                "data/fresh/private/second_packet.csv", "data/fresh/private/collect_log.jsonl",
                "data/fresh/private/raw/x/abc.json", ".env"]
     public = ["data/fresh/labels.csv", "data/fresh/labels_second.csv", "data/fresh/labels_relabel.csv",
@@ -188,7 +190,7 @@ def test_private_fresh_files_are_gitignored():
 def test_universe():
     with open(ROOT / "config/universe.csv", newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
-    assert list(rows[0]) == ["ticker", "company_name", "gics_sector", "cik", "company_group"]
+    assert list(rows[0]) == ["ticker", "company_name", "gics_sector", "cik", "company_group", "aliases"]
     assert len(rows) == 503 and len({r["ticker"] for r in rows}) == 503
     groups = {}
     for r in rows:

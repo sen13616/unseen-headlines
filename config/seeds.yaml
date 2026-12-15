@@ -13,3 +13,5 @@ seeds:
   ollama_seed: 2004278413            # qwen35_9b: Ollama `seed` option
   # Added 2026-12-10T01:20:26Z (pre-freeze, Phase 1), same method; logged in docs/DEVIATIONS.md.
   collect_sample: 1703958960         # tools/collect.py: per-week company draws, quota remainders, item picks
+  # Added 2026-12-15T12:15:25Z (pre-freeze, re-collection v2), same method; logged in docs/DEVIATIONS.md.
+  collect_sample_v2: 1853817345      # tools/collect.py, v2 config: the same draws for the re-collection

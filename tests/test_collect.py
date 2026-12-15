@@ -80,8 +80,24 @@ class MockApis:
         return httpx.Response(404, json={"error": "not found"})
 
 
+def v1_mechanics(c: dict) -> dict:
+    """The real config with the v2 pre-screens switched off: the v1 collection rules."""
+    c["news"]["prescreen"] = {"require_mention": False}
+    c["x"]["prescreen"] = {"drop_urls": False, "require_mention": False}
+    return c
+
+
 @pytest.fixture
 def cfg():
+    c = v1_mechanics(copy.deepcopy(fresh.load_yaml("config/collect.yaml")))
+    c["total_target"] = 30
+    c["news"]["min_interval_s"] = 0
+    c["x"]["min_interval_s"] = 0
+    return c
+
+
+@pytest.fixture
+def cfg_v2():
     c = copy.deepcopy(fresh.load_yaml("config/collect.yaml"))
     c["total_target"] = 30
     c["news"]["min_interval_s"] = 0
@@ -105,8 +121,9 @@ def run(cfg, companies, api, cache_dir, end=dt.date(2026, 9, 20), max_reads=None
     log: list[dict] = []
     client = httpx.Client(transport=httpx.MockTransport(api))
     http = C.Http(client, cache_dir, sleep=lambda s: None)
-    xs = C.XSource(cfg["x"], http, FAKE_BEARER, len(plan.weeks), max_reads or cfg["x"]["max_post_reads"])
-    sources = {"news": C.NewsSource(cfg["news"], http, FAKE_FINNHUB), "x": xs}
+    mentions = C.Mentions(cfg["mention"])
+    xs = C.XSource(cfg["x"], http, FAKE_BEARER, len(plan.weeks), max_reads or cfg["x"]["max_post_reads"], mentions)
+    sources = {"news": C.NewsSource(cfg["news"], http, FAKE_FINNHUB, mentions), "x": xs}
     rows = C.collect(cfg, plan, companies, sources, 1234, log.append, out=lambda *a: None)
     return plan, rows, log, xs, http
 
@@ -313,11 +330,22 @@ def test_rejected_query_skips_company(cfg, companies):
 
 # ---------------------------------------------------------------- CLI
 
+def isolate(cfg: dict, d) -> dict:
+    """Point every path the CLI reads or writes into the temp folder ``d``: the CLI must never
+    touch the real data/fresh in a test."""
+    cfg["outputs"] = {"collected": str(d / "collected.csv"), "labels": str(d / "private" / "labels.csv"),
+                      "log": str(d / "private" / "log.jsonl"), "raw_cache": str(d / "raw")}
+    cfg["archive"] = {"dir": str(d / "private" / "v1"),
+                      "files": [str(d / "collected.csv"), str(d / "private" / "labels.csv"),
+                                str(d / "private" / "collect_log.jsonl"), str(d / "private" / "second_packet.csv")],
+                      "v1_log": str(d / "private" / "collect_log.jsonl")}
+    return cfg
+
+
 @pytest.fixture
 def tmp_config(tmp_path, cfg):
     cfg["total_target"] = 20
-    cfg["outputs"] = {"collected": str(tmp_path / "collected.csv"), "log": str(tmp_path / "log.jsonl"),
-                      "raw_cache": str(tmp_path / "raw")}
+    isolate(cfg, tmp_path)
     p = tmp_path / "collect.yaml"
     import yaml
     p.write_text(yaml.safe_dump(cfg), encoding="utf-8")
@@ -334,8 +362,10 @@ def test_dry_run_makes_no_calls_and_writes_nothing(tmp_config, tmp_path, monkeyp
     assert C.main(["--dry-run", "--end", "2026-12-09", "--config", str(p), "--env-file", str(empty_env)]) == 0
     out = capsys.readouterr().out
     assert "15 ISO weeks" in out and "14 news + 6 X" in out
-    assert "6,000 reads = $30.00" in out and "MISSING" in out
-    assert not (tmp_path / "collected.csv").exists() and not (tmp_path / "log.jsonl").exists()
+    assert "4,000 reads = $20.00" in out and "MISSING" in out
+    assert "0 news company-weeks, 0 X pages in the cache" in out
+    assert "v1 archive: the real run will move 0 file(s)" in out
+    assert not (tmp_path / "collected.csv").exists() and not (tmp_path / "private").exists()
 
 
 def test_cli_full_run_on_mocks(tmp_config, tmp_path, monkeypatch, capsys):
@@ -352,10 +382,11 @@ def test_cli_full_run_on_mocks(tmp_config, tmp_path, monkeypatch, capsys):
     assert len(rows) == 20 and list(rows[0]) == fresh.COLUMNS
     out = capsys.readouterr().out
     assert "X post reads:" in out and "Estimated X cost this run: $" in out
-    log = (tmp_path / "log.jsonl").read_text(encoding="utf-8")
+    log = (tmp_path / "private" / "log.jsonl").read_text(encoding="utf-8")
     assert FAKE_BEARER not in log and FAKE_FINNHUB not in log and FAKE_BEARER not in out
     assert C.main(args) == 2                                     # refuses to overwrite
     assert C.main(args + ["--force"]) == 0                       # replays the cache
+    assert list((tmp_path / "private").glob("labels.csv.*.bak"))  # the labels file was backed up first
 
 
 def test_cli_refuses_without_keys(tmp_config, monkeypatch):
@@ -395,3 +426,327 @@ def test_news_pick_within_company_week_is_seeded_random(cfg, tmp_path):
     for seed, h in zip(range(12), picks):
         first = np.random.default_rng([seed, 0, C.SOURCE_CODE["news"], 1]).permutation(20)[0]
         assert h == candidates[int(first)]
+
+
+# ================================================================ re-collection v2 (synthetic text only)
+
+REAL = {c.group: c for c in C.load_universe(fresh.ROOT / "config/universe.csv")}
+
+
+@pytest.fixture
+def mentions():
+    return C.Mentions(fresh.load_yaml("config/collect.yaml")["mention"])
+
+
+def test_real_v2_config_is_480_rows_over_the_same_15_weeks():
+    cfg = fresh.load_yaml("config/collect.yaml")
+    assert cfg["version"] == 2 and cfg["seed"] == "collect_sample_v2"
+    assert cfg["seed"] in fresh.seeds() and fresh.seeds()["collect_sample_v2"] != fresh.seeds()["collect_sample"]
+    assert C.source_targets(cfg["total_target"], cfg["news_share"]) == {"news": 336, "x": 144}
+    plan = C.make_plan(cfg, fresh.seeds()["collect_sample_v2"], dt.date.fromisoformat(cfg["window_end"]))
+    assert len(plan.weeks) == 15 and plan.weeks[0].start == dt.date(2026, 9, 1)
+    assert plan.weeks[-1].end == dt.date(2026, 12, 9)
+    assert sum(plan.quotas["news"]) == 336 and sum(plan.quotas["x"]) == 144
+    assert cfg["news"]["prescreen"] == {"require_mention": True}
+    assert cfg["x"]["prescreen"] == {"drop_urls": True, "require_mention": True}
+    assert cfg["x"]["spam_filters"]["max_cashtags"] == 3 and cfg["x"]["spam_filters"]["min_words"] == 5
+    assert cfg["mention"]["ticker_case_sensitive"] is False          # the author's rule: case-insensitive
+    assert cfg["outputs"]["raw_cache"] == "data/fresh/private/raw"    # shared with v1, so exact repeats are free
+    assert cfg["archive"]["dir"] == "data/fresh/private/v1"
+    assert all(f.startswith("data/fresh/") for f in cfg["archive"]["files"])
+
+
+def test_universe_aliases_and_no_cross_company_names(mentions):
+    assert REAL["GOOG+GOOGL"].aliases == ("Google",)
+    assert set(REAL["META"].aliases) == {"Meta", "Facebook"} and REAL["BRK.B"].aliases == ("Berkshire",)
+    owners: dict[str, set] = {}
+    for c in REAL.values():
+        assert mentions.names(c), c.group                         # every company has a name to match
+        for n in mentions.names(c) | mentions.ticker_needles(c):
+            owners.setdefault(n, set()).add(c.group)
+    assert {n for n, g in owners.items() if len(g) > 1} == {"honeywell"}   # HON and HONA, on purpose
+
+
+@pytest.mark.parametrize("name,expected", [
+    ("Apple Inc.", "Apple"), ("Tesla, Inc.", "Tesla"), ("Walt Disney Company (The)", "Walt Disney"),
+    ("KKR & Co.", "KKR"), ("Booking Holdings", "Booking"), ("UnitedHealth Group", "UnitedHealth"),
+    ("Aon plc", "Aon"), ("Chubb Limited", "Chubb"), ("TKO Group Holdings", "TKO"), ("Alphabet Inc. (Class A)", "Alphabet"),
+    ("Lilly (Eli)", "Lilly"), ("Northern Trust", "Northern Trust"), ("PulteGroup", "PulteGroup"),
+    ("Packaging Corporation of America", "Packaging Corporation of America"), ("3M", "3M"),
+])
+def test_strip_suffixes(name, expected):
+    sfx = {s.lower() for s in fresh.load_yaml("config/collect.yaml")["mention"]["strip_suffixes"]}
+    assert C.strip_suffixes(name, sfx) == expected
+
+
+@pytest.mark.parametrize("group,text,named", [
+    ("AAPL", "APPLE unveils new chip", True),                     # case-insensitive name
+    ("AAPL", "Apple's quarter beats", True),                       # possessive
+    ("AAPL", "aapl slides premarket", True),                       # ticker, any case
+    ("AAPL", "Pineapple prices jump", False),                      # whole words only
+    ("AAPL", "iPhone maker sees strong demand", False),            # not named
+    ("GOOG+GOOGL", "Google wins cloud deal", True),                # alias
+    ("GOOG+GOOGL", "Alphabet reshuffles bets", True),              # name, suffix and class stripped
+    ("GOOG+GOOGL", "GOOGL hits record", True),                     # either dual-class ticker
+    ("GOOG+GOOGL", "Waymo expands to new city", False),
+    ("FOX+FOXA", "Fox Corp beats estimates", True),
+    ("NWS+NWSA", "News roundup: markets fall", False),             # "News Corp" is never stripped to "News"
+    ("NWS+NWSA", "News Corp explores sale of unit", True),
+    ("MCD", "McDonald’s raises prices", True),               # curly apostrophe
+    ("MCD", "McDonalds raises prices", True),                      # apostrophe dropped
+    ("KO", "Coca Cola hikes dividend", True),                      # hyphen vs space
+    ("EL", "Estee Lauder names CEO", True),                        # accent dropped
+    ("JBHT", "JB Hunt misses on volumes", True),                   # dots
+    ("PG", "Procter and Gamble raises outlook", True),             # & vs and
+    ("PG", "P&G raises outlook", True),                            # alias with &
+    ("BRK.B", "BRK-B tops $500", True),                            # dotted ticker written with a dash
+    ("META", "Facebook parent faces probe", True),
+    ("HON", "Honeywell splits off unit", True),
+    ("DHI", "D.R. Horton orders slow", True),
+])
+def test_news_prescreen_names(mentions, group, text, named):
+    assert (mentions.news_reason(REAL[group], text) is None) is named
+
+
+def test_short_tickers_match_words_unless_case_sensitive():
+    cfg = fresh.load_yaml("config/collect.yaml")["mention"]
+    loose, strict = C.Mentions(cfg), C.Mentions({**cfg, "ticker_case_sensitive": True})
+    on = REAL["ON"]
+    assert loose.news_reason(on, "Rates weigh on chip stocks") is None       # 'on' = ticker ON, as configured
+    assert strict.news_reason(on, "Rates weigh on chip stocks") == "company_not_named"
+    assert strict.news_reason(on, "ON shares jump after guidance") is None
+    assert strict.news_reason(on, "onsemi shares jump") is None               # names stay case-insensitive
+
+
+def test_x_prescreen_drops_links_and_unnamed_posts(mentions):
+    xcfg = fresh.load_yaml("config/collect.yaml")["x"]
+    xs = C.XSource(xcfg, None, FAKE_BEARER, 15, 4000, mentions)
+    aapl = REAL["AAPL"]
+
+    def cand(text):
+        return C.Candidate("AAPL", text, dt.datetime(2026, 10, 1, tzinfo=UTC), "X", "u", "1")
+
+    assert xs.screen(aapl, cand("$aapl looking strong into the close today")) is None      # cashtag, any case
+    assert xs.screen(aapl, cand("Apple is quietly winning the services war")) is None      # name, no cashtag
+    assert xs.screen(aapl, cand("$AAPL breakout confirmed see chart https://t.co/abc")) == "contains_url"
+    assert xs.screen(aapl, cand("$AAPL breakout confirmed see www.example.com now")) == "contains_url"
+    assert xs.screen(aapl, cand("$MSFT is the better buy this year honestly")) == "company_not_named"
+    assert xs.screen(aapl, cand("$AAPL to the moon")) == "too_few_words"
+    assert xs.screen(aapl, cand("$AAPL $MSFT $NVDA $AMZN all ripping today")) == "too_many_cashtags"
+
+
+def test_prescreen_needs_a_matcher(cfg_v2):
+    with pytest.raises(ValueError):
+        C.NewsSource(cfg_v2["news"], None, FAKE_FINNHUB)
+    with pytest.raises(ValueError):
+        C.XSource(cfg_v2["x"], None, FAKE_BEARER, 1, 10)
+
+
+class MockApisV2(MockApis):
+    """Like MockApis, but only some news items name their company and some posts carry links."""
+
+    def __call__(self, request):
+        resp = super().__call__(request)
+        if resp.status_code != 200:
+            return resp
+        body = resp.json()
+        if request.url.path.endswith("/company-news"):
+            sym = request.url.params["symbol"]
+            for k, item in enumerate(body):
+                if item["headline"] and k == 1:
+                    item["headline"] = f"{sym} " + item["headline"]          # only item 1 names the company
+        else:
+            # Synthetic tickers like T00 aren't valid cashtags (X cashtags are letters), so the
+            # link-free posts name the company instead ("Synthetic 0", "Dual").
+            tag = re.findall(r"\$([A-Z0-9.]+)", request.url.params["query"])[0]
+            name = f"Synthetic {int(tag[1:])}" if tag[1:].isdigit() else "Dual"
+            for k, post in enumerate(body["data"]):
+                post["text"] += " https://t.co/x" if k % 2 == 0 else f" says {name}"
+        return httpx.Response(200, json=body)
+
+
+def test_collect_v2_keeps_only_prescreened_rows_and_draws_on(cfg_v2, companies, tmp_path, mentions):
+    api = MockApisV2()
+    plan, rows, log, xs, _ = run(cfg_v2, companies, api, tmp_path / "raw")
+    assert len(rows) == 30
+    m = C.Mentions(cfg_v2["mention"])
+    by_group = {t: c for c in companies for t in c.tickers}
+    for r in rows:
+        if r["source_type"] == "news":
+            assert m.news_reason(by_group[r["ticker"]], r["headline"]) is None
+        else:
+            assert not C.URL_RE.search(r["headline"])
+    weeks = [e for e in log if e["event"] == "week"]
+    assert all(e["dropped"].get("company_not_named") for e in weeks if e["source"] == "news")
+    assert all(e["dropped"].get("contains_url") for e in weeks if e["source"] == "x")
+
+
+def test_collect_v2_draws_the_next_company_when_none_pass(cfg_v2, companies, tmp_path):
+    class Some(MockApisV2):
+        def __call__(self, request):                     # only even-numbered companies name themselves
+            resp = super().__call__(request)
+            sym = request.url.params.get("symbol", "")
+            if request.url.path.endswith("/company-news") and sym[-1:].isdigit() and int(sym[-1]) % 2:
+                body = [dict(i, headline=i["headline"].replace(f"{sym} ", "")) for i in resp.json()]
+                return httpx.Response(200, json=body)
+            return resp
+
+    plan, rows, log, _, _ = run(cfg_v2, companies, Some(), tmp_path / "raw")
+    news = [r for r in rows if r["source_type"] == "news"]
+    assert len(news) == 21
+    assert all(not (r["ticker"][-1:].isdigit() and int(r["ticker"][-1]) % 2) for r in news)
+    assert any(e["dropped"].get("company_had_no_usable_item") for e in log if e.get("source") == "news")
+
+
+def test_archive_moves_v1_files_once_with_checked_hashes(tmp_path):
+    cfg = isolate({}, tmp_path)
+    (tmp_path / "private").mkdir()
+    (tmp_path / "collected.csv").write_text("id,headline\n1,synthetic\n", encoding="utf-8")
+    (tmp_path / "private" / "labels.csv").write_text("id,label\n1,Positive\n", encoding="utf-8")
+    want = {p.name: fresh.sha256_file(p) for p in (tmp_path / "collected.csv", tmp_path / "private" / "labels.csv")}
+    _, manifest, pending = C.archive_status(cfg, tmp_path)
+    assert manifest is None and {p.name for p in pending} == set(want)
+    manifest = C.archive_v1(cfg, tmp_path, out=lambda *a: None)
+    adir = tmp_path / "private" / "v1"
+    assert {v["archived_as"]: v["sha256"] for v in manifest["files"].values()} == want
+    assert {p.name: fresh.sha256_file(p) for p in adir.glob("*.csv")} == want      # copies untouched
+    assert not (tmp_path / "collected.csv").exists() and not (tmp_path / "private" / "labels.csv").exists()
+    # Second call: archive already done, new files at the old paths are v2's and are left alone.
+    (tmp_path / "collected.csv").write_text("v2\n", encoding="utf-8")
+    assert C.archive_v1(cfg, tmp_path, out=lambda *a: None) == manifest
+    assert (tmp_path / "collected.csv").read_text(encoding="utf-8") == "v2\n"
+    assert {p.name: fresh.sha256_file(p) for p in adir.glob("*.csv")} == want
+
+
+def test_archive_refuses_to_overwrite_an_unrecorded_copy(tmp_path):
+    cfg = isolate({}, tmp_path)
+    (tmp_path / "private" / "v1").mkdir(parents=True)
+    (tmp_path / "private" / "labels.csv").write_text("new\n", encoding="utf-8")
+    (tmp_path / "private" / "v1" / "labels.csv").write_text("old\n", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="no MANIFEST"):
+        C.archive_v1(cfg, tmp_path, out=lambda *a: None)
+    assert (tmp_path / "private" / "labels.csv").read_text(encoding="utf-8") == "new\n"
+
+
+def test_carry_over_needs_exact_text_and_the_same_company():
+    group_of = C.group_lookup(list(REAL.values()))
+    old = [
+        {"id": "1", "ticker": "AAPL", "headline": "Synthetic Apple text one", "label": "Positive", "tags": "analyst",
+         "notes": "", "labeller": "AS"},
+        {"id": "2", "ticker": "GOOG", "headline": "Synthetic Google text", "label": "Negative", "tags": "",
+         "notes": "added row: same text as id 9; odd", "labeller": "AS"},
+        {"id": "3", "ticker": "MSFT", "headline": "Synthetic shared text", "label": "Neutral", "tags": "",
+         "notes": "", "labeller": "AS"},
+        {"id": "4", "ticker": "NVDA", "headline": "Synthetic unlabelled text", "label": "", "tags": "",
+         "notes": "", "labeller": ""},
+        {"id": "5", "ticker": "TSLA", "headline": "Synthetic excluded text", "label": "Excluded", "tags": "",
+         "notes": "names no company", "labeller": "AS"},
+    ]
+    new = [{"id": str(i), "ticker": t, "headline": h, "label": "", "tags": "", "notes": "", "labeller": ""}
+           for i, (t, h) in enumerate([
+               ("AAPL", "Synthetic Apple text one"),        # exact match, same ticker
+               ("GOOGL", "Synthetic Google text"),          # same company group, other class
+               ("AMZN", "Synthetic shared text"),           # same text, another company: not carried
+               ("NVDA", "Synthetic unlabelled text"),       # never labelled
+               ("AAPL", "Synthetic Apple text one."),       # not exact
+               ("TSLA", "Synthetic excluded text"),         # Excluded is a label too
+           ], start=1)]
+    stats = C.carry_over(new, old, group_of)
+    assert [r["carried_over"] for r in new] == ["true", "true", "", "", "", "true"]
+    assert (new[0]["label"], new[0]["tags"], new[0]["labeller"]) == ("Positive", "analyst", "AS")
+    assert new[1]["label"] == "Negative" and "added row: same text as id" not in new[1]["notes"]
+    assert new[1]["notes"] == "v1 added row (same text as v1 id 9); odd"
+    assert (new[5]["label"], new[5]["notes"]) == ("Excluded", "names no company")
+    assert all(r["label"] == "" for r in new[2:5])
+    assert stats["carried_over"] == 3 and stats["text_match_other_company"] == 1
+
+
+def test_cache_estimate_rescreens_cached_responses_without_network(cfg, cfg_v2, companies, tmp_path):
+    run(cfg, companies, MockApisV2(), tmp_path / "raw")                     # v1 rules fill the cache
+    plan = C.make_plan(cfg_v2, 1234, dt.date(2026, 9, 20))
+    http = C.Http(None, tmp_path / "raw")                                   # no client: any request would fail
+    m = C.Mentions(cfg_v2["mention"])
+    est = C.cache_estimate(plan, companies, http, C.NewsSource(cfg_v2["news"], http, "", m),
+                           C.XSource(cfg_v2["x"], http, "", len(plan.weeks), 4000, m))
+    assert est["news_company_weeks"] > 0 and est["news_company_weeks_passing"] == est["news_company_weeks"]
+    assert est["x_pages"] > 0 and est["x_posts"] == 10 * est["x_pages"]
+    assert est["x_pages_passing"] == est["x_pages"]                         # odd posts carry no link
+    assert sum(http.calls.values()) == 0
+
+
+def test_cli_v2_dry_run_estimates_from_cache_and_counts_v1_labels(tmp_path, cfg, cfg_v2, companies, monkeypatch,
+                                                                     capsys):
+    plan = C.make_plan(cfg, fresh.seeds()["collect_sample_v2"], dt.date(2026, 9, 20))
+    http = C.Http(httpx.Client(transport=httpx.MockTransport(MockApisV2())), tmp_path / "raw", sleep=lambda s: None)
+    C.collect(cfg, plan, companies, {"news": C.NewsSource(cfg["news"], http, FAKE_FINNHUB),
+                                     "x": C.XSource(cfg["x"], http, FAKE_BEARER, 3, 6000)},
+              fresh.seeds()["collect_sample_v2"], lambda e: None, out=lambda *a: None)
+    isolate(cfg_v2, tmp_path)
+    cfg_v2["universe"] = str(tmp_path / "universe.csv")                   # the synthetic universe
+    (tmp_path / "private").mkdir()
+    fresh.write_rows(tmp_path / "private" / "labels.csv",
+                     [{"id": "1", "headline": "synthetic", "label": "Neutral"}, {"id": "2", "headline": "s2"}],
+                     fresh.COLUMNS)
+    (tmp_path / "private" / "collect_log.jsonl").write_text(
+        json.dumps({"event": "end", "x_post_reads_billed_this_run": 1200}) + "\n", encoding="utf-8")
+    cp = tmp_path / "collect.yaml"
+    import yaml
+    cp.write_text(yaml.safe_dump(cfg_v2), encoding="utf-8")
+    monkeypatch.setattr(C.httpx, "Client", lambda *a, **k: (_ for _ in ()).throw(AssertionError("network")))
+    before = sorted(p.relative_to(tmp_path) for p in tmp_path.rglob("*"))
+    assert C.main(["--dry-run", "--end", "2026-09-20", "--config", str(cp), "--env-file", str(tmp_path / "none")]) == 0
+    out = capsys.readouterr().out
+    assert "Config version 2, seed 'collect_sample_v2'" in out
+    assert "X drop_urls=True, require_mention=True" in out
+    assert "of pages have a post passing" in out and "of company-weeks have a headline passing" in out
+    assert "Already billed in v1 (from its log): 1,200 reads = $6.00" in out
+    assert "the real run will move 2 file(s)" in out and "2 rows, 1 labelled" in out
+    assert sorted(p.relative_to(tmp_path) for p in tmp_path.rglob("*")) == before   # nothing written or moved
+
+
+def test_cli_v2_real_run_archives_v1_and_carries_labels_over(tmp_path, cfg_v2, monkeypatch, capsys):
+    """Full v2 run on mocks: first without v1 files to learn what the mock returns, then again
+    in a fresh folder whose v1 labels contain one of those rows, labelled."""
+    import yaml
+    real_client = httpx.Client
+    monkeypatch.setattr(C.httpx, "Client", lambda **k: real_client(transport=httpx.MockTransport(MockApisV2())))
+    monkeypatch.delenv("FINNHUB_API_KEY", raising=False)
+    monkeypatch.delenv("X_BEARER_TOKEN", raising=False)
+    env = tmp_path / "fake.env"
+    env.write_text(f"FINNHUB_API_KEY={FAKE_FINNHUB}\nX_BEARER_TOKEN={FAKE_BEARER}\n", encoding="utf-8")
+    cfg_v2["total_target"] = 20
+
+    def setup(d):
+        c = isolate(copy.deepcopy(cfg_v2), d)
+        c["outputs"]["raw_cache"] = str(tmp_path / "raw")                 # shared cache, like v1 and v2
+        p = d / "collect.yaml"
+        d.mkdir(exist_ok=True)
+        p.write_text(yaml.safe_dump(c), encoding="utf-8")
+        return ["--end", "2026-09-13", "--config", str(p), "--env-file", str(env)]
+
+    first = tmp_path / "first"
+    assert C.main(setup(first)) == 0
+    rows = fresh.read_rows(first / "collected.csv")
+    assert len(rows) == 20 and all(r["carried_over"] == "" for r in rows)
+
+    second = tmp_path / "second"
+    args = setup(second)
+    (second / "private").mkdir()
+    v1_rows = [dict(rows[3], id="77", label="Negative", tags="mixed", notes="v1 note", labeller="AS"),
+               dict(rows[5], id="78", ticker="ZZZZ", label="Positive", labeller="AS")]    # other company
+    fresh.write_rows(second / "private" / "labels.csv", v1_rows, fresh.COLUMNS)
+    fresh.write_rows(second / "collected.csv", v1_rows, fresh.COLUMNS)
+    v1_hash = fresh.sha256_file(second / "private" / "labels.csv")
+    assert C.main(args) == 0
+    out = capsys.readouterr().out
+    assert "Archived 2 v1 file(s)" in out and "Carried over 1 labels from v1" in out
+    assert fresh.sha256_file(second / "private" / "v1" / "labels.csv") == v1_hash
+    labels = fresh.read_rows(second / "private" / "labels.csv")
+    assert [r["headline"] for r in labels] == [r["headline"] for r in rows]   # same draws: cache replayed
+    carried = [r for r in labels if r["carried_over"] == "true"]
+    assert len(carried) == 1 and carried[0]["headline"] == rows[3]["headline"]
+    assert (carried[0]["label"], carried[0]["tags"], carried[0]["notes"]) == ("Negative", "mixed", "v1 note")
+    assert all(r["label"] == "" for r in labels if r["carried_over"] != "true")
+    collected = fresh.read_rows(second / "collected.csv")
+    assert all(r["label"] == "" and r["carried_over"] == "" for r in collected)   # collector output stays unlabelled
+    assert C.main(args) == 2                                     # the v2 labels file is never overwritten silently

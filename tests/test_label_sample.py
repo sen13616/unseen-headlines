@@ -115,6 +115,15 @@ def test_add_row_for_multi_entity(tmp_path):
     # the order survives a restart: child still right after parent
     order = L.main_order(saved, SEED)
     assert order[order.index(parent_id) + 1] == "4"
+    assert child["carried_over"] == ""
+
+
+def test_added_row_with_a_note_keeps_its_parent():
+    """label.py stores "added row: same text as id N; <note>"; the id must not swallow the ';'."""
+    rows = synth_rows(5)
+    rows.append({**rows[2], "id": "6", "ticker": "ZZZ", "notes": "added row: same text as id 3; second company"})
+    order = L.main_order(rows, SEED)
+    assert order[order.index("3") + 1] == "6"
 
 
 def test_add_row_checks_universe(tmp_path):

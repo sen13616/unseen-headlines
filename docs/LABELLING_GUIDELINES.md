@@ -87,7 +87,7 @@ These use made-up companies so the examples don't overlap with the real test set
 
 The labels are frozen before any model sees a headline, and nothing about them changes in response to model output.
 
-1. **Collect without cherry-picking.** Pull headlines in time order from fixed sources within the date window, and take everything that passes rule 11. Don't hand-pick interesting ones. If the hard subset turns out too small, collect a separate challenge set on purpose, tag it `challenge` in the notes column, and report it on its own, never mixed into the main numbers.
+1. **Collect without cherry-picking.** Pull headlines from fixed sources within the date window using only mechanical pre-screens, and take everything that passes them. A news headline must contain the company's ticker or name (case-insensitive; legal suffixes such as Inc. or Holdings ignored; common short names such as Google for Alphabet allowed). A post on X must contain the company's cashtag or name, must contain no link, and must pass the spam filters (at most three cashtags, at least five words, no near-duplicates). Rule 11 still applies to everything that passes. Don't hand-pick interesting ones. If the hard subset turns out too small, collect a separate challenge set on purpose, tag it `challenge` in the notes column, and report it on its own, never mixed into the main numbers.
 2. **Shuffle and hide.** Shuffle the rows so headlines from the same day or source aren't bunched together. Hide the source and date columns while labelling.
 3. **Label in batches of 50.** Take a break between batches. Re-read the decision rules before each session.
 4. **Check yourself.** About a week after finishing, relabel a random 10% without looking at your first labels. The match rate is your self-consistency.
@@ -115,7 +115,7 @@ All five are settled. They then move into the pre-registration note.
 
 - **Source mix:** 70% news headlines, 30% posts on X (formerly Twitter), so `sarcasm-slang` gets enough cases.
 - **Universe:** US large caps only, matching the SentientMarkets universe.
-- **Target size:** 400 headlines after exclusions. Collect about 450 to allow for them.
+- **Target size:** 400 headlines after exclusions. Collect 480 (336 news, 144 posts on X) to allow for them.
 - **Second labeller:** labels 100 headlines picked at random from the same 400, without seeing the first labels. The set stays at 400 unique headlines; the 100 are an overlap used to measure agreement, not extra coverage.
 
 * **Date window:** 1 September 2026 to the day collection starts. Every contestant's training data ends in June 2026 or earlier, so this leaves at least a two-month buffer. Spread collection evenly by week so a single earnings season or news event doesn't dominate.

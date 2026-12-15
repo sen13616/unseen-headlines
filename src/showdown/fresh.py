@@ -26,10 +26,11 @@ ROOT = Path(__file__).resolve().parents[2]
 
 COLUMNS = [
     "id", "date", "published_at", "source", "source_type", "ticker", "headline",
-    "url", "post_id", "label", "tags", "notes", "labeller",
+    "url", "post_id", "label", "tags", "notes", "labeller", "carried_over",
 ]
+# carried_over: "true" when the label was copied from an identical v1 row (docs/DECISIONS.md D70).
 # Never shown while labelling: anything that reveals when or where a row came from.
-HIDDEN_WHILE_LABELLING = ["date", "published_at", "source", "source_type", "url", "post_id"]
+HIDDEN_WHILE_LABELLING = ["date", "published_at", "source", "source_type", "url", "post_id", "carried_over"]
 LABELS = ["Positive", "Neutral", "Negative", "Excluded"]
 SCORED_LABELS = ["Positive", "Neutral", "Negative"]
 SOURCE_TYPES = ["news", "social"]
