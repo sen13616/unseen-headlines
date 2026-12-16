@@ -12,7 +12,7 @@ The repo will be public. Everything in it must be reproducible from the repo alo
 ## 1. Context
 
 - **Goal:** measure how accurately lexicon, fine-tuned and large-language-model sentiment classifiers label financial headlines they cannot have seen in training, and what each point of accuracy costs.
-- **Two governing documents exist outside this repo** and are copied into `docs/` by me: `LABELLING_GUIDELINES.md` (v1.0) and `PREREGISTRATION.md`. If anything in this spec conflicts with the pre-registration, the pre-registration wins — stop and tell me.
+- **Two governing documents exist outside this repo** and are copied into `docs/` by me: `LABELLING_GUIDELINES.md` (v1.1) and `PREREGISTRATION.md`. If anything in this spec conflicts with the pre-registration, the pre-registration wins — stop and tell me.
 - **Primary test set:** ~400 hand-labelled US large-cap headlines published 1 September 2026 or later ("fresh set"). I am collecting and labelling these while you build.
 - **Secondary test set:** Financial PhraseBank, `sentences_allagree` subset (2,264 sentences), loaded from Hugging Face `takala/financial_phrasebank`. Licence CC BY-NC-SA 3.0.
 - **Pre-registration discipline:** no contestant may see a single real test item (fresh set *or* PhraseBank) until the freeze gate in §7 passes. Before that, only the synthetic smoke-test headlines in §8 may be sent to any model.

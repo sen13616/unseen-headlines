@@ -450,7 +450,12 @@ def test_real_v2_config_is_480_rows_over_the_same_15_weeks():
     assert cfg["news"]["prescreen"] == {"require_mention": True}
     assert cfg["x"]["prescreen"] == {"drop_urls": True, "require_mention": True}
     assert cfg["x"]["spam_filters"]["max_cashtags"] == 3 and cfg["x"]["spam_filters"]["min_words"] == 5
-    assert cfg["mention"]["ticker_case_sensitive"] is False          # the author's rule: case-insensitive
+    assert cfg["mention"]["ticker_min_length"] == 3                    # D73: 1-2 character tickers never count
+    common = set(cfg["mention"]["ticker_common_words"])
+    assert {"A", "T", "V", "IT", "ON", "SO", "BE", "ALL", "NOW"} <= common   # the author's examples
+    universe_tickers = {t for c in REAL.values() for t in c.tickers}
+    assert common <= universe_tickers, common - universe_tickers       # no typos: every entry is a real ticker
+    assert set(cfg["mention"]["no_suffix_strip"]) == {"NWS+NWSA", "SO"}
     assert cfg["outputs"]["raw_cache"] == "data/fresh/private/raw"    # shared with v1, so exact repeats are free
     assert cfg["archive"]["dir"] == "data/fresh/private/v1"
     assert all(f.startswith("data/fresh/") for f in cfg["archive"]["files"])
@@ -462,7 +467,7 @@ def test_universe_aliases_and_no_cross_company_names(mentions):
     owners: dict[str, set] = {}
     for c in REAL.values():
         assert mentions.names(c), c.group                         # every company has a name to match
-        for n in mentions.names(c) | mentions.ticker_needles(c):
+        for n in mentions.names(c) | {t.lower() for t in mentions.ticker_needles(c)}:
             owners.setdefault(n, set()).add(c.group)
     assert {n for n, g in owners.items() if len(g) > 1} == {"honeywell"}   # HON and HONA, on purpose
 
@@ -482,7 +487,11 @@ def test_strip_suffixes(name, expected):
 @pytest.mark.parametrize("group,text,named", [
     ("AAPL", "APPLE unveils new chip", True),                     # case-insensitive name
     ("AAPL", "Apple's quarter beats", True),                       # possessive
-    ("AAPL", "aapl slides premarket", True),                       # ticker, any case
+    ("AAPL", "AAPL slides premarket", True),                       # ticker, as written
+    ("AAPL", "aapl slides premarket", False),                      # tickers are case-sensitive (D73)
+    ("AAPL", "Aapl slides premarket", False),
+    ("AAPL", "$AAPL and NVDA's rally", True),                      # cashtag and possessive are whole words
+    ("AAPL", "AAPLX fund adds shares", False),                     # whole words only
     ("AAPL", "Pineapple prices jump", False),                      # whole words only
     ("AAPL", "iPhone maker sees strong demand", False),            # not named
     ("GOOG+GOOGL", "Google wins cloud deal", True),                # alias
@@ -499,23 +508,78 @@ def test_strip_suffixes(name, expected):
     ("JBHT", "JB Hunt misses on volumes", True),                   # dots
     ("PG", "Procter and Gamble raises outlook", True),             # & vs and
     ("PG", "P&G raises outlook", True),                            # alias with &
-    ("BRK.B", "BRK-B tops $500", True),                            # dotted ticker written with a dash
+    ("BRK.B", "BRK.B tops $500", True),                            # dotted ticker in its exact form
+    ("BRK.B", "BRK-B tops $500", False),                           # ... and only that form (D73)
+    ("BRK.B", "BRKB tops $500", False),
+    ("BRK.B", "brk.b tops $500", False),
+    ("BRK.B", "Berkshire tops $500", True),                        # alias
+    ("BF.B", "BF.B slips after results", True),                    # dotted: 4 characters, counts
+    ("FOX+FOXA", "FOXA climbs on ad sales", True),                 # FOX is a common word, FOXA still counts
     ("META", "Facebook parent faces probe", True),
     ("HON", "Honeywell splits off unit", True),
     ("DHI", "D.R. Horton orders slow", True),
+    # Short tickers never count (D73): only the name or an alias names the company
+    ("T", "T shares fall after outage", False),
+    ("T", "AT&T raises dividend", True),
+    ("T", "at&t raises dividend", True),                           # names stay case-insensitive
+    ("V", "V beats on cross-border volumes", False),
+    ("V", "VISA beats on cross-border volumes", True),
+    ("ON", "Rates weigh on chip stocks", False),
+    ("ON", "ON shares jump after guidance", False),
+    ("ON", "onsemi shares jump", True),
+    ("A", "A deal for a lab", False),
+    ("A", "Agilent lifts outlook", True),
+    ("GM", "GM recalls trucks", True),                             # alias (D74)
+    ("WM", "WM tops estimates", True),                             # alias (D74)
+    ("GE", "GE raises engine outlook", True),                      # alias (D74)
+    ("SO", "SO cuts outlook", False),
+    ("SO", "Southern Co. raises dividend", True),                  # alias (D74)
+    ("SO", "Southern Company files rate case", True),              # full name: SO is never suffix-stripped
+    ("SO", "Southern California wildfire spreads", False),         # "Southern" alone no longer counts
+    # Common-word tickers never count either
+    ("NOW", "NOW raises subscription guidance", False),
+    ("NOW", "ServiceNow raises subscription guidance", True),
+    ("ALL", "ALL insurers face storm losses", False),
+    ("ALL", "Allstate faces storm losses", True),
+    ("ICE", "ICE expands operations in Texas", False),
+    ("ICE", "Intercontinental Exchange volumes rise", True),
+    ("AMP", "Ameriprise beats estimates", True),                   # alias (D74)
+    ("KEY", "KeyBank to cut branches", True),                      # alias (D74)
 ])
 def test_news_prescreen_names(mentions, group, text, named):
     assert (mentions.news_reason(REAL[group], text) is None) is named
 
 
-def test_short_tickers_match_words_unless_case_sensitive():
+def test_which_tickers_count(mentions):
+    """D73: a ticker counts only if it has 3+ characters and is not a listed common word."""
+    assert [t for t in ("AAPL", "MSFT", "BRK.B", "BF.B", "UNH", "FOXA", "GOOGL") if mentions.ticker_counts(t)] \
+        == ["AAPL", "MSFT", "BRK.B", "BF.B", "UNH", "FOXA", "GOOGL"]
+    assert not any(mentions.ticker_counts(t) for t in ("A", "T", "V", "GM", "GE", "IT", "ON", "SO", "BE"))
+    assert not any(mentions.ticker_counts(t) for t in ("ALL", "NOW", "ICE", "KEY", "LOW", "FOX", "WELL"))
+    assert mentions.ticker_needles(REAL["FOX+FOXA"]) == {"FOXA"}
+    assert mentions.ticker_needles(REAL["T"]) == set() and mentions.ticker_needles(REAL["NOW"]) == set()
+    # Every company whose tickers all fail still has a name or alias to match.
+    for c in REAL.values():
+        assert mentions.ticker_needles(c) or mentions.names(c), c.group
+
+
+def test_common_word_list_is_case_insensitive_and_old_switch_is_refused():
     cfg = fresh.load_yaml("config/collect.yaml")["mention"]
-    loose, strict = C.Mentions(cfg), C.Mentions({**cfg, "ticker_case_sensitive": True})
-    on = REAL["ON"]
-    assert loose.news_reason(on, "Rates weigh on chip stocks") is None       # 'on' = ticker ON, as configured
-    assert strict.news_reason(on, "Rates weigh on chip stocks") == "company_not_named"
-    assert strict.news_reason(on, "ON shares jump after guidance") is None
-    assert strict.news_reason(on, "onsemi shares jump") is None               # names stay case-insensitive
+    m = C.Mentions({**cfg, "ticker_common_words": ["aapl"]})
+    assert not m.ticker_counts("AAPL")
+    assert m.news_reason(REAL["AAPL"], "AAPL slides") == "company_not_named"
+    assert m.news_reason(REAL["AAPL"], "Apple slides") is None
+    with pytest.raises(ValueError, match="D73"):
+        C.Mentions({**cfg, "ticker_case_sensitive": True})
+    with pytest.raises(ValueError, match="quote"):
+        C.Mentions({**cfg, "ticker_common_words": ["NOW", True]})   # what YAML makes of a bare ON
+
+
+def test_x_prescreen_unchanged_by_ticker_rule(mentions):
+    """The X pre-screen accepts the company's cashtag, even for short or common-word tickers."""
+    assert mentions.x_reason(REAL["T"], "Loading up on $T before earnings, dividend looks safe", ["T"]) is None
+    assert mentions.x_reason(REAL["NOW"], "$now looks cheap after the selloff today honestly", ["NOW"]) is None
+    assert mentions.x_reason(REAL["T"], "T is cheap after the selloff today honestly", ["T"]) == "company_not_named"
 
 
 def test_x_prescreen_drops_links_and_unnamed_posts(mentions):

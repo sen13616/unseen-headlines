@@ -27,7 +27,7 @@ AMCR,Amcor,Materials,0001748790,AMCR,
 AMD,Advanced Micro Devices,Information Technology,0000002488,AMD,
 AME,Ametek,Industrials,0001037868,AME,
 AMGN,Amgen,Health Care,0000318154,AMGN,
-AMP,Ameriprise Financial,Financials,0000820027,AMP,
+AMP,Ameriprise Financial,Financials,0000820027,AMP,Ameriprise
 AMT,American Tower,Real Estate,0001053507,AMT,
 AMZN,Amazon,Consumer Discretionary,0001018724,AMZN,AWS;Amazon Web Services
 ANET,Arista Networks,Information Technology,0001596532,ANET,Arista
@@ -197,7 +197,7 @@ FTNT,Fortinet,Information Technology,0001262039,FTNT,
 FTV,Fortive,Industrials,0001659166,FTV,
 GD,General Dynamics,Industrials,0000040533,GD,
 GDDY,GoDaddy,Information Technology,0001609711,GDDY,
-GE,GE Aerospace,Industrials,0000040545,GE,
+GE,GE Aerospace,Industrials,0000040545,GE,GE;General Electric
 GEHC,GE HealthCare,Health Care,0001932393,GEHC,GE Healthcare
 GEN,Gen Digital,Information Technology,0000849399,GEN,
 GEV,GE Vernova,Industrials,0001996810,GEV,Vernova
@@ -205,7 +205,7 @@ GILD,Gilead Sciences,Health Care,0000882095,GILD,Gilead
 GIS,General Mills,Consumer Staples,0000040704,GIS,
 GL,Globe Life,Financials,0000320335,GL,
 GLW,Corning Inc.,Information Technology,0000024741,GLW,
-GM,General Motors,Consumer Discretionary,0001467858,GM,
+GM,General Motors,Consumer Discretionary,0001467858,GM,GM
 GNRC,Generac,Industrials,0001474735,GNRC,
 GOOG,Alphabet Inc. (Class C),Communication Services,0001652044,GOOG+GOOGL,Google
 GOOGL,Alphabet Inc. (Class A),Communication Services,0001652044,GOOG+GOOGL,Google
@@ -261,7 +261,7 @@ JKHY,Jack Henry & Associates,Financials,0000779152,JKHY,Jack Henry
 JNJ,Johnson & Johnson,Health Care,0000200406,JNJ,J&J
 JPM,JPMorgan Chase,Financials,0000019617,JPM,JPMorgan;JP Morgan;J.P. Morgan
 KDP,Keurig Dr Pepper,Consumer Staples,0001418135,KDP,Keurig
-KEY,KeyCorp,Financials,0000091576,KEY,
+KEY,KeyCorp,Financials,0000091576,KEY,KeyBank
 KEYS,Keysight Technologies,Information Technology,0001601046,KEYS,Keysight
 KHC,Kraft Heinz,Consumer Staples,0001637459,KHC,
 KIM,Kimco Realty,Real Estate,0000879101,KIM,Kimco
@@ -409,7 +409,7 @@ SN,SharkNinja,Consumer Discretionary,,SN,
 SNA,Snap-on,Industrials,0000091440,SNA,
 SNDK,Sandisk,Information Technology,0002023554,SNDK,
 SNPS,Synopsys,Information Technology,0000883241,SNPS,
-SO,Southern Company,Utilities,0000092122,SO,
+SO,Southern Company,Utilities,0000092122,SO,Southern Company;Southern Co
 SOLV,Solventum,Health Care,0001964738,SOLV,
 SPG,Simon Property Group,Real Estate,0001063761,SPG,
 SPGI,S&P Global,Financials,0000064040,SPGI,
@@ -425,7 +425,7 @@ SWKS,Skyworks Solutions,Information Technology,0000004127,SWKS,Skyworks
 SYF,Synchrony Financial,Financials,0001601712,SYF,Synchrony
 SYK,Stryker Corporation,Health Care,0000310764,SYK,
 SYY,Sysco,Consumer Staples,0000096021,SYY,
-T,AT&T,Communication Services,0000732717,T,
+T,AT&T,Communication Services,0000732717,T,AT&T
 TDG,TransDigm Group,Industrials,0001260221,TDG,
 TDY,Teledyne Technologies,Information Technology,0001094285,TDY,Teledyne
 TECH,Bio-Techne,Health Care,0000842023,TECH,
@@ -462,7 +462,7 @@ UNP,Union Pacific Corporation,Industrials,0000100885,UNP,
 UPS,United Parcel Service,Industrials,0001090727,UPS,
 URI,United Rentals,Industrials,0001067701,URI,
 USB,U.S. Bancorp,Financials,0000036104,USB,
-V,Visa Inc.,Financials,0001403161,V,
+V,Visa Inc.,Financials,0001403161,V,Visa
 VEEV,Veeva Systems,Health Care,0001393052,VEEV,Veeva
 VICI,Vici Properties,Real Estate,0001705696,VICI,
 VLO,Valero Energy,Energy,0001035002,VLO,Valero
@@ -485,7 +485,7 @@ WDC,Western Digital,Information Technology,0000106040,WDC,
 WEC,WEC Energy Group,Utilities,0000783325,WEC,
 WELL,Welltower,Real Estate,0000766704,WELL,
 WFC,Wells Fargo,Financials,0000072971,WFC,
-WM,Waste Management,Industrials,0000823768,WM,
+WM,Waste Management,Industrials,0000823768,WM,WM
 WMB,Williams Companies,Energy,0000107263,WMB,
 WMT,Walmart,Consumer Staples,0000104169,WMT,Wal-Mart
 WRB,W. R. Berkley Corporation,Financials,0000011544,WRB,W.R. Berkley;Berkley

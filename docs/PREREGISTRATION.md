@@ -2,7 +2,7 @@
 
 Dec 9, 2026 · @Aayudh Sen
 
-Study: Evaluating Financial Sentiment Models on Headlines Published After Their Training Cutoff. Repository: github.com/sen13616/unseen-headlines. This note fixes the hypotheses, data, contestants, prompts, metrics and reporting rules for this study before any model sees a test headline. It is committed to the repo, and its commit hash is recorded, before the first run. After that, any change goes in the deviations log with a date and a reason. Labelling follows the separate *Unseen Headlines — Labelling Guidelines* (v1.0).
+Study: Evaluating Financial Sentiment Models on Headlines Published After Their Training Cutoff. Repository: github.com/sen13616/unseen-headlines. This note fixes the hypotheses, data, contestants, prompts, metrics and reporting rules for this study before any model sees a test headline. It is committed to the repo, and its commit hash is recorded, before the first run. After that, any change goes in the deviations log with a date and a reason. Labelling follows the separate *Unseen Headlines — Labelling Guidelines* (v1.1).
 
 Status: draft v0.1. Becomes v1.0 when the open decisions at the end are settled.
 
@@ -27,13 +27,13 @@ Two test sets are used. The fresh set is the primary one; PhraseBank is secondar
 |  | Fresh set (primary) | Financial PhraseBank (secondary) |
 | --- | --- | --- |
 | Size | 400 headlines after exclusions (480 collected, after mechanical pre-screens) | 2,264 sentences, the `sentences_allagree` subset ([dataset card](https://huggingface.co/datasets/takala/financial_phrasebank)) |
-| Labels | Hand-labelled under the Labelling Guidelines v1.0 | Original labels, unanimous among the annotators |
+| Labels | Hand-labelled under the Labelling Guidelines v1.1 | Original labels, unanimous among the annotators |
 | Dates | Published 1 September to 9 December 2026 (15 ISO weeks, spread evenly) | Financial news from before 2014 |
 | Universe | US large caps only | Mostly Finnish companies, in English |
 | Mix | 70% news headlines, 30% posts on X (formerly Twitter) collected through X's paid API, recorded per row in a source_type column (news or social) | News sentences only |
 | Licence | Own labels; news headline text quoted for research; X posts published as post IDs only, per X's developer terms | CC BY-NC-SA 3.0, non-commercial use only |
 
-**Collection pre-screens.** Collection applies only mechanical rules, and the labeller judges everything else. A news headline is kept only if it contains the company's ticker or name, case-insensitive. Names are matched with suffixes such as Inc., Corp. or Holdings removed, plus a fixed list of common short names (e.g. Google for Alphabet); for dual-class companies any of the tickers or names counts. A post on X is kept only if it contains the company's cashtag or name and no link. Posts with more than three cashtags or fewer than five words are dropped, and exact and near-duplicate text is removed across the whole set. When a sampled company has nothing that passes in its sampled week, another company is drawn. The rules and the name list are in the repository (`config/collect.yaml`, `config/universe.csv`).
+**Collection pre-screens.** Collection applies only mechanical rules, and the labeller judges everything else. A news headline is kept only if it contains the company's name or ticker. Names are matched case-insensitively, with suffixes such as Inc., Corp. or Holdings removed, plus a fixed list of common short names (e.g. Google for Alphabet). A ticker counts only if it has three or more characters and is not on a fixed list of common words, and only in capitals, exactly as listed (AAPL, BRK.B); for tickers such as T, V, ON or NOW the name is required. For dual-class companies any of the tickers or names counts. A post on X is kept only if it contains the company's cashtag or name and no link. Posts with more than three cashtags or fewer than five words are dropped, and exact and near-duplicate text is removed across the whole set. When a sampled company has nothing that passes in its sampled week, another company is drawn. The rules and the name list are in the repository (`config/collect.yaml`, `config/universe.csv`).
 
 **Freeze rule.** The labelled fresh set is committed to the repo before any model is run, and its commit hash goes in the deviations log. Labels change after the freeze only for clear errors, which are logged; results are then reported on both the original and the corrected labels.
 

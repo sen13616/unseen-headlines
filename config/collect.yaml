@@ -24,14 +24,25 @@ dedup:
   # punctuation stripped, whitespace collapsed). Near: word-set Jaccard >= threshold.
   near_jaccard: 0.80
 
-# Company mentions (v2 pre-screen). A headline or post names the company if it contains, as a
-# whole word and case-insensitively, one of the group's tickers (news only), cashtags (X only),
-# company names with these trailing suffixes stripped, or aliases (config/universe.csv `aliases`).
+# Company mentions (v2 pre-screen). A headline or post names the company if it contains one of
+# its names (trailing suffixes below stripped) or aliases (config/universe.csv `aliases`), as a
+# whole word, case-insensitive. News also accepts a ticker that counts (D73): at least
+# ticker_min_length characters, not in ticker_common_words, matched case-sensitively as a whole
+# word in its exact form ("BRK.B"). X accepts the company's $cashtag instead (D67).
 mention:
   strip_suffixes: [Inc, Incorporated, Corp, Corporation, Co, Company, Companies, Holdings, Holding,
                    Group, plc, Ltd, Limited, LLC, LP, NV, SA, AG]
-  no_suffix_strip: [NWS+NWSA]            # "News Corp" would become "News", which is in every other headline
-  ticker_case_sensitive: false           # true = tickers match only in upper case (see D66)
+  no_suffix_strip:                       # keep the full name: the stripped one is a common word
+    - NWS+NWSA                           # "News Corp" would become "News"
+    - SO                                 # "Southern Company" would become "Southern"
+  ticker_min_length: 3                   # 1-2 character tickers never count (D73)
+  ticker_common_words:                   # tickers that are common words never count (D73)
+    # Single letters and two-letter words (already excluded by length; listed for the record)
+    [A, C, D, F, J, L, O, P, Q, T, V, BE, IT, "ON", SO,      # "ON" quoted: YAML reads a bare ON as true
+    # Three letters or more
+     ALL, AMP, APP, ARE, BALL, BRO, CAT, COIN, COO, COP, COST, DASH, DECK, DOC, DOW, ECHO, FANG,
+     FAST, FIX, FLEX, FOX, GEN, HAS, HOOD, HUM, ICE, KEY, KEYS, LITE, LOW, MET, NOW, PEG, PEP,
+     TECH, WELL]
 
 news:
   provider: finnhub

@@ -136,19 +136,27 @@ def _pattern(needles: set[str]) -> re.Pattern | None:
 
 
 class Mentions:
-    """Does a text name a company? (v2 pre-screen, docs/DECISIONS.md D66-D68)
+    """Does a text name a company? (v2 pre-screen, docs/DECISIONS.md D66-D68, D73-D74)
 
-    A company is named by any of its group's tickers (whole word), any of its company names
-    with legal-form suffixes stripped, or any alias from the universe's `aliases` column.
-    Matching is on :func:`match_text` forms, whole words only. Tickers are matched
-    case-insensitively unless ``ticker_case_sensitive`` is set (then only as written in the
-    universe, i.e. upper case).
+    A company is named by any of its company names with legal-form suffixes stripped, or any
+    alias from the universe's `aliases` column, matched case-insensitively as whole words on
+    :func:`match_text` forms. In news, one of the group's tickers also names it, but only a
+    ticker of at least ``ticker_min_length`` characters that is not in ``ticker_common_words``,
+    matched case-sensitively, as a whole word, in its exact form ("BRK.B", not "BRK-B";
+    D73). X uses cashtags instead of bare tickers (D67).
     """
 
     def __init__(self, cfg: dict):
         self.suffixes = {s.lower().strip(".") for s in cfg["strip_suffixes"]}
         self.no_strip = set(cfg.get("no_suffix_strip") or [])
-        self.ticker_cs = bool(cfg.get("ticker_case_sensitive", False))
+        if "ticker_case_sensitive" in cfg:
+            raise ValueError("mention.ticker_case_sensitive was replaced by ticker_min_length and "
+                             "ticker_common_words (docs/DECISIONS.md D73)")
+        self.min_len = int(cfg["ticker_min_length"])
+        bad = [w for w in cfg["ticker_common_words"] if not isinstance(w, str)]
+        if bad:   # YAML reads a bare ON, OFF, YES or NO as a boolean: quote it
+            raise ValueError(f"mention.ticker_common_words entries must be strings (quote them): {bad}")
+        self.common = {w.upper() for w in cfg["ticker_common_words"]}
         self._cache: dict[str, tuple] = {}
 
     def names(self, company: Company) -> set[str]:
@@ -161,12 +169,14 @@ class Mentions:
             out |= _variants(a)
         return out
 
+    def ticker_counts(self, ticker: str) -> bool:
+        """Can a bare ticker name the company in a news headline? Not if it is short or a
+        common word (A, T, IT, ON, NOW, ...): then only a name or alias does."""
+        return len(ticker) >= self.min_len and ticker.upper() not in self.common
+
     def ticker_needles(self, company: Company) -> set[str]:
-        out = set()
-        for t in company.tickers:
-            for v in (t, t.replace(".", " ")):
-                out.add(match_text(v, lower=not self.ticker_cs))
-        return out
+        """Tickers that count, exactly as written in the universe (upper case, dots kept)."""
+        return {t for t in company.tickers if self.ticker_counts(t)}
 
     def _compiled(self, company: Company):
         if company.group not in self._cache:
@@ -178,11 +188,13 @@ class Mentions:
         return bool(pat and pat.search(match_text(text)))
 
     def names_ticker(self, company: Company, text: str) -> bool:
+        """Case-sensitive, whole word, on the text as written (only compatibility forms such as
+        full-width letters are folded), so "BRK.B" matches and "BRK-B" or "brk.b" do not."""
         _, pat = self._compiled(company)
-        return bool(pat and pat.search(match_text(text, lower=not self.ticker_cs)))
+        return bool(pat and pat.search(unicodedata.normalize("NFKC", text)))
 
     def news_reason(self, company: Company, text: str) -> str | None:
-        """News: the headline must contain a ticker or a name of the company."""
+        """News: the headline must contain a ticker that counts, or a name or alias."""
         if self.names_ticker(company, text) or self.names_company(company, text):
             return None
         return "company_not_named"

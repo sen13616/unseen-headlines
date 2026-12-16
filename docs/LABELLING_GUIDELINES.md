@@ -6,7 +6,7 @@ Dec 9, 2026 · @Aayudh Sen
 
 Every headline in the fresh test set gets one of three labels (Positive, Neutral, Negative) using the rules below, applied the same way from the first headline to the last. Financial PhraseBank keeps its original labels and is not relabelled.
 
-These rules are fixed before any labelling starts and before any model is run. Version 1.0. Any later change gets a new version number and a changelog line, and headlines labelled under an older version are re-checked against the new rule.
+These rules are fixed before any labelling starts and before any model is run. Version 1.1 (see the Changelog at the end). Any later change gets a new version number and a changelog line, and headlines labelled under an older version are re-checked against the new rule.
 
 ## The core question
 
@@ -42,7 +42,7 @@ When a headline isn't obvious, apply these in order. The first rule that fits de
 8. **Question headlines take their implied tone.** "Is Acme's rally over?" leans Negative. If there is no clear lean, label Neutral. Tag `rumour`.
 9. **Mean, not literal.** In social posts, label what the writer means: "Acme to the moon 🚀" is Positive, "Great, another dilution round" is Negative. Tag `sarcasm-slang`.
 10. **Routine admin is Neutral.** Board changes, event dates, filings and product news with no numbers stay Neutral unless clearly material. An abrupt CEO resignation is Negative; a planned succession is Neutral.
-11. **Exclude, don't force.** Remove a headline if it names no company (pure macro or sector news), duplicates another headline, isn't in English, or makes no sense without the article. Record the reason in the notes column.
+11. **Exclude, don't force.** Remove a headline if it names no company (pure macro or sector news), duplicates another headline, isn't in English, or makes no sense without the article. Promotional or spam posts (group invites, alert services, giveaways, ticker lists with no content) are excluded. Record the reason in the notes column.
 12. **Ten-second rule.** If you're still torn between two labels after ten seconds, pick the one the core question favours and tag `unsure`. Never skip a headline quietly.
 
 ## Tags and the hard subset
@@ -87,7 +87,7 @@ These use made-up companies so the examples don't overlap with the real test set
 
 The labels are frozen before any model sees a headline, and nothing about them changes in response to model output.
 
-1. **Collect without cherry-picking.** Pull headlines from fixed sources within the date window using only mechanical pre-screens, and take everything that passes them. A news headline must contain the company's ticker or name (case-insensitive; legal suffixes such as Inc. or Holdings ignored; common short names such as Google for Alphabet allowed). A post on X must contain the company's cashtag or name, must contain no link, and must pass the spam filters (at most three cashtags, at least five words, no near-duplicates). Rule 11 still applies to everything that passes. Don't hand-pick interesting ones. If the hard subset turns out too small, collect a separate challenge set on purpose, tag it `challenge` in the notes column, and report it on its own, never mixed into the main numbers.
+1. **Collect without cherry-picking.** Pull headlines from fixed sources within the date window using only mechanical pre-screens, and take everything that passes them. A news headline must contain the company's name (case-insensitive; legal suffixes such as Inc. or Holdings ignored; common short names such as Google for Alphabet allowed) or its ticker. A ticker counts only if it has three or more characters and is not a common word, and only written exactly as listed, in capitals (AAPL, BRK.B); for tickers such as T, V, ON or NOW the name is required. A post on X must contain the company's cashtag or name, must contain no link, and must pass the spam filters (at most three cashtags, at least five words, no near-duplicates). Rule 11 still applies to everything that passes. Don't hand-pick interesting ones. If the hard subset turns out too small, collect a separate challenge set on purpose, tag it `challenge` in the notes column, and report it on its own, never mixed into the main numbers.
 2. **Shuffle and hide.** Shuffle the rows so headlines from the same day or source aren't bunched together. Hide the source and date columns while labelling.
 3. **Label in batches of 50.** Take a break between batches. Re-read the decision rules before each session.
 4. **Check yourself.** About a week after finishing, relabel a random 10% without looking at your first labels. The match rate is your self-consistency.
@@ -118,4 +118,11 @@ All five are settled. They then move into the pre-registration note.
 - **Target size:** 400 headlines after exclusions. Collect 480 (336 news, 144 posts on X) to allow for them.
 - **Second labeller:** labels 100 headlines picked at random from the same 400, without seeing the first labels. The set stays at 400 unique headlines; the 100 are an overlap used to measure agreement, not extra coverage.
 
-* **Date window:** 1 September 2026 to the day collection starts. Every contestant's training data ends in June 2026 or earlier, so this leaves at least a two-month buffer. Spread collection evenly by week so a single earnings season or news event doesn't dominate.
+* **Date window:** 1 September to 9 December 2026, the day before the first collection. Every contestant's training data ends in June 2026 or earlier, so this leaves at least a two-month buffer. Spread collection evenly by week so a single earnings season or news event doesn't dominate.
+
+## Changelog
+
+| Version | Date | Change |
+| --- | --- | --- |
+| 1.0 | 2026-12-09 | First version. Wording updates for the switch from Reddit to X (2026-12-10) are logged in `docs/DEVIATIONS.md`. |
+| 1.1 | 2026-12-16 | Procedure step 1 describes the mechanical collection pre-screens, including when a ticker counts. Collection decisions: collect 480 (336 news, 144 posts on X), and the date window is fixed at 1 September to 9 December 2026. Rule 11: promotional or spam posts (group invites, alert services, giveaways, ticker lists with no content) are excluded. The other rules and the labels are unchanged. Rows labelled under 1.0 are re-checked against the new rule 11 sentence. |
