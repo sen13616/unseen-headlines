@@ -17,7 +17,11 @@ Local and private by construction:
   anywhere else. Its Content-Security-Policy forbids every request except to this server.
 * Only the company (name and ticker) and the text are ever sent to the page, never the
   date, published_at, source, source_type, URL, post ID, carried_over or row id.
-* Nothing is logged: no request lines, and never any row text. The console shows counts.
+* Nothing is logged: no request lines, and never any row text. The console shows counts,
+  and errors (the server's own, or ones the page reports) with any row text removed.
+* Each connection gets its own thread, and idle ones are dropped after a few seconds:
+  browsers open spare connections in advance, and a one-at-a-time server would wait on
+  such a connection while the page's real request hung (the blank-page bug, D80).
 """
 
 from __future__ import annotations
@@ -32,7 +36,8 @@ import secrets
 import sys
 import threading
 import webbrowser
-from http.server import BaseHTTPRequestHandler, HTTPServer
+import traceback
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -98,6 +103,8 @@ TAG_HELP = {
 }
 
 MAX_TEXT = 500                          # characters per note or reason detail
+IDLE_TIMEOUT = 15                       # seconds an idle connection may stay open
+MAX_REPORTS = 50                        # page error reports printed per run
 MAX_BODY = 64 * 1024                    # bytes per request
 TICKER_RE = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,9}$")
 LABEL_KEYS = {"p": "Positive", "g": "Neutral", "n": "Negative", "x": "Excluded"}
@@ -147,6 +154,40 @@ class App:
         self.lock = threading.Lock()
         self.host = self.origin = ""    # set by serve() once the port is known
         self.stopped = threading.Event()
+        self.reports = 0
+
+    # ---------------------------------------------------------------- errors, without row text
+    def scrub(self, message: str) -> str:
+        """An error message fit for the terminal: one line, 300 characters at most, and any
+        row text or note it happens to contain replaced by [row text]."""
+        msg = " ".join(str(message).split())
+        for r in list(self.lab.items) + list(self.lab.answers.values()):
+            for field in ("headline", "notes"):
+                v = " ".join((r.get(field) or "").split())
+                if len(v) >= 4 and v in msg:
+                    msg = msg.replace(v, "[row text]")
+        return msg[:300]
+
+    def report(self, where: str, message: str) -> None:
+        print(f"label_web: {where}: {self.scrub(message)}", file=sys.stderr, flush=True)
+
+    def server_error(self, where: str, exc: BaseException) -> str:
+        """Print a server-side error (type, code location, scrubbed message) and return the
+        text for the page."""
+        frames = traceback.extract_tb(exc.__traceback__)
+        at = f" at {Path(frames[-1].filename).name}:{frames[-1].lineno}" if frames else ""
+        self.report(f"error in {where}{at}", f"{type(exc).__name__}: {exc}")
+        return (f"The labelling server hit an error ({type(exc).__name__}) and nothing was saved for this "
+                f"action. The details are in the terminal.")
+
+    def page_report(self, body: dict) -> dict:
+        """The page tells the terminal about a failure it saw (a load that timed out, a script error)."""
+        self.reports += 1
+        if self.reports <= MAX_REPORTS:
+            where = body.get("where") if isinstance(body.get("where"), str) else "page"
+            msg = body.get("message") if isinstance(body.get("message"), str) else ""
+            self.report(f"the page reported an error ({where[:40]})", msg)
+        return {"ok": True}
 
     # ---------------------------------------------------------------- helpers
     def ref(self, item_id: str) -> str:
@@ -251,6 +292,8 @@ def make_handler(app: App):
         server_version = "label_web"
         sys_version = ""
 
+        timeout = IDLE_TIMEOUT                    # drop idle connections (browsers open spare ones)
+
         def log_message(self, *args):            # no request logging at all
             pass
 
@@ -291,7 +334,10 @@ def make_handler(app: App):
                 if not self._token_ok():
                     return self._json(403, {"error": "Forbidden."})
                 with app.lock:
-                    return self._json(200, {"state": app.state()})
+                    try:
+                        return self._json(200, {"state": app.state()})
+                    except Exception as e:
+                        return self._json(500, {"error": app.server_error("loading the row", e)})
             if url.path == "/favicon.ico":
                 return self._send(204, b"", "text/plain")
             return self._json(404, {"error": "Not found."})
@@ -324,7 +370,7 @@ def make_handler(app: App):
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return None
             actions = {"/api/answer": app.answer, "/api/undo": lambda b: app.undo(),
-                       "/api/add_row": app.add_row}
+                       "/api/add_row": app.add_row, "/api/client_error": app.page_report}
             if path not in actions:
                 return self._json(404, {"error": "Not found."})
             with app.lock:
@@ -332,15 +378,23 @@ def make_handler(app: App):
                     return self._json(200, actions[path](body))
                 except Refused as r:
                     return self._json(r.status, {"error": r.message, **r.extra})
+                except Exception as e:
+                    return self._json(500, {"error": app.server_error(path, e)})
 
     return Handler
 
 
-class QuietServer(HTTPServer):
+class QuietServer(ThreadingHTTPServer):
+    """One thread per connection, so a spare connection a browser opens in advance can't
+    block the page's requests (D80). The App's lock still serialises every read and write."""
+
+    daemon_threads = True
+
     def handle_error(self, request, client_address):
-        # The default prints a traceback; keep the console free of anything but a type name.
-        print(f"label_web: a request failed ({sys.exc_info()[0].__name__}); nothing else was changed.",
-              file=sys.stderr)
+        # The default prints a traceback, which can quote data; print the type only.
+        exc = sys.exc_info()[0]
+        if exc is not None and not issubclass(exc, (ConnectionError, TimeoutError)):
+            print(f"label_web: a connection failed ({exc.__name__}); nothing was changed.", file=sys.stderr)
 
 
 def serve(app: App, port: int = 0) -> QuietServer:
@@ -443,7 +497,9 @@ main { overflow-y: auto; padding: 26px 32px 60px; }
 .bar > div { height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width .25s; }
 .banner { display: none; border: 1px solid var(--danger); color: var(--text); background: rgba(224,123,116,.12);
   border-radius: 12px; padding: 12px 16px; margin-bottom: 18px; }
-.banner.show { display: block; }
+.banner.show { display: flex; align-items: center; gap: 14px; }
+.banner span { flex: 1; }
+.retry { color: var(--text); white-space: nowrap; }
 
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px 28px 26px; }
 .company { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--accent-2); font-size: 14.5px; margin-bottom: 12px; }
@@ -513,18 +569,19 @@ input::placeholder { color: var(--faint); }
 <main>
   <div class="wrap">
     <div class="top">
-      <span class="chip" id="modeChip"></span>
+      <span class="chip" id="modeChip">Loading…</span>
       <span id="progressText"></span>
       <span class="spacer"></span>
-      <button type="button" class="ghost" id="undoBtn" title="Undo the last answer (Z)"><kbd>Z</kbd>Undo</button>
+      <button type="button" class="ghost" id="undoBtn" title="Undo the last answer (Z)" disabled><kbd>Z</kbd>Undo</button>
       <button type="button" class="ghost" id="stopBtn" title="Everything is already saved">Stop</button>
     </div>
     <div class="bar" role="progressbar" aria-label="Progress" aria-valuemin="0" id="bar"><div id="barFill"></div></div>
-    <div class="banner" id="banner" role="alert"></div>
+    <div class="banner" id="banner" role="alert"><span id="bannerText"></span>
+      <button type="button" class="ghost retry hidden" id="retryBtn">Try again</button></div>
 
     <div id="workArea">
       <article class="card" aria-live="polite">
-        <div class="company"><span id="company"></span><span class="badge" id="addedBadge">extra row for a multi-entity headline</span></div>
+        <div class="company"><span id="company">Loading the first row…</span><span class="badge" id="addedBadge">extra row for a multi-entity headline</span></div>
         <p class="text" id="text"></p>
       </article>
 
@@ -547,7 +604,7 @@ input::placeholder { color: var(--faint); }
       <input type="text" id="note" maxlength="500" placeholder="Optional note" aria-label="Note" autocomplete="off">
 
       <div class="actions">
-        <button type="button" class="primary" id="confirmBtn">Save <span class="faint">&#9166; Enter</span></button>
+        <button type="button" class="primary" id="confirmBtn" disabled>Save <span class="faint">&#9166; Enter</span></button>
         <button type="button" class="ghost" id="addBtn" title="Same text, another company (A)"><kbd>A</kbd>Add row for another company</button>
       </div>
       <div class="addbox" id="addBox">
@@ -580,19 +637,66 @@ const $ = (id) => document.getElementById(id);
 let S = null, busy = false, stopped = false, breakOpen = false;
 const sel = { label: null, tags: new Set() };
 
+const TIMEOUT_MS = 10000;
+let loadError = "";
+
 async function api(path, body) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   const opts = { method: body === undefined ? "GET" : "POST", cache: "no-store", credentials: "omit",
-                 headers: { "X-Label-Token": C.token } };
+                 headers: { "X-Label-Token": C.token }, signal: ctl.signal };
   if (body !== undefined) { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
   try {
     const r = await fetch(path, opts);
     let data = {};
     try { data = await r.json(); } catch (e) {}
+    if (!r.ok && !data.error) data.error = "The labelling server answered " + r.status + ".";
     return { ok: r.ok, status: r.status, data };
   } catch (e) {
-    return { ok: false, status: 0, data: { error: "The labelling server isn't running. Start it again from the terminal." } };
+    const msg = e && e.name === "AbortError"
+      ? "No reply from the labelling server within " + (TIMEOUT_MS / 1000) + " seconds."
+      : "Can't reach the labelling server. Is it still running in the terminal?";
+    return { ok: false, status: 0, data: { error: msg } };
+  } finally {
+    clearTimeout(timer);
   }
 }
+
+// Tell the terminal about a failure the page saw. Error text only: never row text.
+function report(where, message) {
+  try {
+    fetch("/api/client_error", { method: "POST", cache: "no-store", credentials: "omit",
+      headers: { "X-Label-Token": C.token, "Content-Type": "application/json" },
+      body: JSON.stringify({ where: where, message: String(message).slice(0, 300) }) }).catch(() => {});
+  } catch (e) {}
+}
+
+function showLoadError(msg, retry) {
+  loadError = msg;
+  $("bannerText").textContent = msg; $("banner").classList.add("show");
+  $("retryBtn").classList.toggle("hidden", !retry);
+  if (!S) { $("modeChip").textContent = "Not loaded"; $("company").textContent = "No row loaded."; }
+}
+
+async function load() {
+  loadError = ""; $("retryBtn").classList.add("hidden");
+  $("banner").classList.remove("show");
+  const r = await api("/api/state");
+  if (r.ok && r.data.state) { apply(r.data.state); return; }
+  const msg = "Couldn't load the row. " + (r.data.error || "Unknown error.");
+  showLoadError(msg, true);
+  report("loading the row", r.data.error || ("HTTP " + r.status));
+}
+
+window.addEventListener("error", (e) => {
+  showLoadError("Something went wrong on this page (" + (e.message || "script error") + "). Reload to try again.", false);
+  report("script", (e.message || "script error") + " @" + (e.lineno || "?"));
+});
+window.addEventListener("unhandledrejection", (e) => {
+  const m = e.reason && e.reason.message ? e.reason.message : String(e.reason);
+  showLoadError("Something went wrong on this page (" + m + "). Reload to try again.", false);
+  report("script", m);
+});
 
 function toast(msg, err) { const t = $("toast"); t.textContent = msg || ""; t.classList.toggle("err", !!err); }
 
@@ -627,7 +731,8 @@ function render() {
   $("bar").setAttribute("aria-valuemax", String(S.total)); $("bar").setAttribute("aria-valuenow", String(S.done));
   $("undoBtn").disabled = !S.can_undo || !!S.error || stopped;
   $("addBtn").classList.toggle("hidden", S.mode !== "main");
-  $("banner").textContent = S.error || ""; $("banner").classList.toggle("show", !!S.error);
+  if (S.error) { $("bannerText").textContent = S.error; $("retryBtn").classList.add("hidden"); }
+  $("banner").classList.toggle("show", !!S.error);
   $("confirmBtn").disabled = !!S.error || stopped;
   const has = !!S.item;
   $("workArea").classList.toggle("hidden", !has || stopped);
@@ -723,6 +828,7 @@ $("addGo").addEventListener("click", addRow);
 $("addCancel").addEventListener("click", closeAdd);
 $("breakGo").addEventListener("click", closeBreak);
 $("stopBtn").addEventListener("click", stop);
+$("retryBtn").addEventListener("click", load);
 
 document.addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing || stopped) return;
@@ -741,7 +847,7 @@ document.addEventListener("keydown", (e) => {
   else if (k === "a") { e.preventDefault(); openAdd(); }
 });
 
-api("/api/state").then(r => { if (r.data.state) apply(r.data.state); else toast(r.data.error || "Could not load.", true); });
+load();
 </script>
 </body>
 </html>

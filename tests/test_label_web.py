@@ -350,3 +350,131 @@ def test_sidebar_matches_the_guidelines():
     assert dict(tag_rows) == W.TAG_HELP and [t for t, _ in tag_rows] == L.TAGS
     assert "Promotional or spam posts" in rules_section and "spam" in W.REASONS
     assert {k: v for k, v in W.LABEL_KEYS.items()} == L.KEYS
+
+
+# ---------------------------------------------------------------- end to end, real v2 schema (D80)
+
+def v2_rows(n: int = 480) -> list[dict]:
+    """Synthetic rows in exactly the v2 labels-file schema (fresh.COLUMNS, carried_over last),
+    0 labelled, 70% news and 30% X, with real universe tickers (public config) and made-up text."""
+    import datetime as dt
+    import random
+    rnd = random.Random(7)
+    tickers = sorted(REAL_NAMES)
+    rows = []
+    for i in range(n):
+        x = i % 10 >= 7
+        t, d = rnd.choice(tickers), dt.date(2026, 9, 1) + dt.timedelta(days=i % 100)
+        text = (f"Synthetic post {i}: ${t} looking strong 🚀\nsecond line, \"quoted\", ünïcode — dash" if x
+                else f"Synthetic headline {i}: {t} shares move after a made-up update")
+        rows.append({"id": str(i + 1), "date": d.isoformat(), "published_at": f"{d.isoformat()}T13:{i % 60:02d}:00Z",
+                     "source": "X" if x else "SynthWire", "source_type": "social" if x else "news", "ticker": t,
+                     "headline": text, "url": f"https://x.com/i/status/{9000 + i}" if x else f"https://news.example/{i}",
+                     "post_id": str(9000 + i) if x else "", "label": "", "tags": "", "notes": "", "labeller": "",
+                     "carried_over": ""})
+    return rows
+
+
+from showdown.datasets import company_names  # noqa: E402
+
+REAL_NAMES = company_names()
+
+
+def run_main(monkeypatch, args):
+    """Start label_web.main() (the real entry point) in a thread; return (client, thread, result)."""
+    ready, box, result = threading.Event(), {}, {}
+    real_serve = W.serve
+
+    def spy(app, port=0):
+        server = real_serve(app, port)
+        box["client"] = Client(app, server.server_address[1])
+        ready.set()
+        return server
+
+    monkeypatch.setattr(W, "serve", spy)
+    monkeypatch.setattr(W.webbrowser, "open", lambda url: None)
+    t = threading.Thread(target=lambda: result.update(rc=W.main(args)), daemon=True)
+    t.start()
+    assert ready.wait(10)
+    return box["client"], t, result
+
+
+def test_end_to_end_first_row_loads_and_a_label_lands_in_the_file(tmp_path, monkeypatch, capsys):
+    import socket
+    rows = v2_rows(480)
+    inp, out = tmp_path / "collected.csv", tmp_path / "labels.csv"
+    fresh.write_rows(inp, rows, fresh.COLUMNS)
+    assert fresh.read_rows(inp)[0].keys() == set(fresh.COLUMNS) and list(fresh.read_rows(inp)[0]) == fresh.COLUMNS
+    c, t, result = run_main(monkeypatch, ["main", "--labeller", "as", "--input", str(inp), "--output", str(out),
+                                          "--no-browser"])
+    # A browser opens a spare connection before it needs one; it must not block anything.
+    spare = socket.create_connection(("127.0.0.1", c.port))
+    try:
+        status, _, page = c.request("GET", f"/?t={c.app.token}", token=False)
+        assert status == 200 and "Loading…" in page
+        token = re.search(r'"token": "([^"]+)"', page).group(1)            # what the page's script will send
+        assert token == c.app.token
+        conn = http.client.HTTPConnection("127.0.0.1", c.port, timeout=5)  # the page's own request
+        conn.request("GET", "/api/state", headers={"Host": c.app.host, "X-Label-Token": token})
+        resp = conn.getresponse()
+        assert resp.status == 200
+        state = json.loads(resp.read())["state"]
+        conn.close()
+        first = L.main_order(rows, fresh.seeds()["label_shuffle"])[0]
+        row = next(r for r in rows if r["id"] == first)
+        assert (state["done"], state["total"]) == (0, 480)
+        assert state["item"]["company"] == f"{REAL_NAMES[row['ticker']]} ({row['ticker']})"
+        assert state["item"]["text"] == row["headline"]
+        status, resp = c.api("/api/answer", {"ref": state["item"]["ref"], "label": "Negative", "tags": ["analyst"]})
+        assert status == 200 and resp["state"]["done"] == 1
+        saved = by_id(out)[first]
+        assert (saved["label"], saved["tags"], saved["labeller"]) == ("Negative", "analyst", "AS")
+        assert sum(1 for r in fresh.read_rows(out) if r["label"]) == 1
+        assert list(fresh.read_rows(out)[0]) == fresh.COLUMNS
+    finally:
+        spare.close()
+        c.api("/api/stop", {})
+        t.join(10)
+    assert result["rc"] == 0
+    console = capsys.readouterr()
+    assert "0 of 480 done" in console.out and row["headline"] not in console.out + console.err
+
+
+def test_a_spare_connection_does_not_block_the_page(web):
+    import socket
+    _, _, c = web(3)
+    spare = socket.create_connection(("127.0.0.1", c.port))
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", c.port, timeout=3)
+        conn.request("GET", "/api/state", headers={"Host": c.app.host, "X-Label-Token": c.app.token})
+        assert conn.getresponse().status == 200
+        conn.close()
+    finally:
+        spare.close()
+
+
+def test_a_failed_load_shows_an_error_and_prints_it_without_row_text(web, capsys):
+    rows, out, c = web(3)
+    secret = rows[0]["headline"]
+
+    def broken():
+        raise ValueError(f"cannot show {secret}")
+    c.app.state = broken
+    status, resp = c.api("/api/state")
+    assert status == 500 and "ValueError" in resp["error"] and secret not in resp["error"]
+    # The page reports what it saw; the terminal gets it scrubbed too.
+    c.app.state = W.App.state.__get__(c.app)
+    assert c.api("/api/client_error", {"where": "loading the row", "message": f"oops {rows[1]['headline']}"})[0] == 200
+    err = capsys.readouterr().err
+    assert "error in loading the row" in err and "ValueError" in err and "[row text]" in err
+    assert "the page reported an error (loading the row)" in err
+    for r in rows:
+        assert r["headline"] not in err
+
+
+def test_page_has_a_loading_state_timeout_and_error_banner(web):
+    _, _, c = web(2)
+    page = c.request("GET", f"/?t={c.app.token}", token=False)[2]
+    for needle in ('id="modeChip">Loading…', "Loading the first row…", 'id="retryBtn"', "AbortController",
+                   "/api/client_error", 'addEventListener("error"', "unhandledrejection"):
+        assert needle in page, needle
