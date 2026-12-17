@@ -54,6 +54,7 @@ The collector (re-collection v2) spreads 480 rows (336 news, 144 posts on X) eve
 
 ```bash
 uv run python -m showdown.tools.label main --labeller AS      # all rows; resumable
+uv run python -m showdown.tools.label_web main --labeller AS  # the same, in a local browser page (offline)
 uv run python -m showdown.tools.sample                         # draw the second-labeller and relabel samples
 uv run python -m showdown.tools.label second --labeller XY     # second labeller, 100 rows, from the private packet
 uv run python -m showdown.tools.label relabel --labeller AS    # 10% self-consistency relabel, about a week later

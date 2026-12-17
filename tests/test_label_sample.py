@@ -47,11 +47,16 @@ class Script:
         return "\n".join(self.printed + self.prompts)
 
 
-def build_main(tmp_path, rows, script, universe=None):
+def synth_names(n: int = 100) -> dict[str, str]:
+    return {f"SYN{i}": f"Synthetic Holdings {i}" for i in range(1, n + 1)}
+
+
+def build_main(tmp_path, rows, script, universe=None, names=None):
     inp, out = tmp_path / "collected.csv", tmp_path / "private_labels.csv"
     if not inp.exists():
         fresh.write_rows(inp, rows, fresh.COLUMNS)
-    return L.build("main", "AS", inp, out, SEED, universe, input_fn=script.input, print_fn=script.print), out
+    return L.build("main", "AS", inp, out, SEED, universe, names=names,
+                   input_fn=script.input, print_fn=script.print), out
 
 
 # ---------------------------------------------------------------- label.py
@@ -59,7 +64,7 @@ def build_main(tmp_path, rows, script, universe=None):
 def test_main_labels_tags_notes_and_hides_metadata(tmp_path):
     rows = synth_rows(4)
     s = Script(["p", "15", "", "n", "", "guidance cut", "x", "", "", "not about the company", "g", "9", "7", ""])
-    lab, out = build_main(tmp_path, rows, s)
+    lab, out = build_main(tmp_path, rows, s, names=synth_names())
     assert lab.run() == 0
     saved = {r["id"]: r for r in fresh.read_rows(out)}
     order = L.main_order(rows, SEED)
@@ -72,7 +77,40 @@ def test_main_labels_tags_notes_and_hides_metadata(tmp_path):
     # blind: nothing about date, source, source type, URL or post id is ever shown
     for hidden in ("SECRETOUTLET", "2026-09-03", "hidden.example", "x.com", "social", "news", "1003"):
         assert hidden not in s.transcript, hidden
-    assert "Synthetic headline number" in s.transcript and "Ticker: SYN" in s.transcript
+    assert "Synthetic headline number" in s.transcript
+    first_id = order[0]
+    assert f"[1/4]  Synthetic Holdings {first_id} (SYN{first_id})" in s.transcript   # name + ticker (D78)
+
+
+def test_company_label():
+    assert L.company_label("DRI", {"DRI": "Darden Restaurants"}) == "Darden Restaurants (DRI)"
+    assert L.company_label("ZZZ", {"DRI": "Darden Restaurants"}) == "ZZZ"          # not in the universe
+    assert L.company_label("DRI", None) == "DRI"
+
+
+def test_cli_main_shows_real_universe_names(monkeypatch, tmp_path):
+    """main() loads names from config/universe.csv (public config, no private data)."""
+    seen = {}
+    monkeypatch.setattr(L.Labeller, "run", lambda self: seen.update(names=self.names, universe=self.universe) or 0)
+    fresh.write_rows(tmp_path / "in.csv", synth_rows(2), fresh.COLUMNS)
+    assert L.main(["main", "--labeller", "as", "--input", str(tmp_path / "in.csv"),
+                   "--output", str(tmp_path / "out.csv")]) == 0
+    assert L.company_label("DRI", seen["names"]) == "Darden Restaurants (DRI)"
+    assert "DRI" in seen["universe"]
+
+
+def test_refuses_to_overwrite_another_sessions_changes(tmp_path):
+    """D79: if the labels file changed on disk since this session last saved, nothing is written."""
+    rows = synth_rows(3)
+    s = Script(["p", "", ""])
+    lab, out = build_main(tmp_path, rows, s)
+    other = fresh.read_rows(out)
+    other[0]["notes"] = "written by another session"
+    fresh.write_rows(out, other, fresh.COLUMNS)
+    assert lab.run() == 1
+    assert "changed by another labelling session" in s.transcript
+    saved = fresh.read_rows(out)
+    assert saved[0]["notes"] == "written by another session" and not any(r["label"] for r in saved)
 
 
 def test_order_is_seeded_shuffle_and_stable():

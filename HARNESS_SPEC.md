@@ -182,7 +182,7 @@ Smoke results are for checking the plumbing only. Never report them as findings 
 
 A small terminal tool so I can label quickly and blind:
 - Reads a CSV of collected headlines, shuffles with a seed, and **hides `date` and `source`** while labelling.
-- Shows one headline and ticker at a time. Keys: `p` / `n` / `g` (neutral) / `x` (excluded), then optional tag shortcuts, then optional note.
+- Shows one headline and ticker at a time (with the company name since docs/DECISIONS.md D78; a local web page, `tools/label_web.py`, offers the same sessions, D77). Keys: `p` / `n` / `g` (neutral) / `x` (excluded), then optional tag shortcuts, then optional note.
 - Saves after every row and can resume. Adds a break prompt every 50 rows.
 - Modes: `main`, `second` (for the friend: only the 100 sampled ids, no access to my labels), `relabel` (the 10% sample, my earlier labels hidden).
 - `tools/sample.py` draws the `second` and `relabel` samples using seeds from `config/seeds.yaml` and writes the id lists.

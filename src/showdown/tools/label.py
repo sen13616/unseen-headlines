@@ -1,7 +1,8 @@
 """Blind labelling helper (HARNESS_SPEC §9, Labelling Guidelines "Procedure").
 
-Shows one headline and its ticker at a time. Date, source, source type, URL and post ID
-are never shown. Rows come in a seeded shuffled order, every answer is saved at once
+Shows one headline at a time with its company, as the models see it: the name from
+config/universe.csv and the ticker, e.g. "Darden Restaurants (DRI)" (docs/DECISIONS.md D78).
+Date, source, source type, URL and post ID are never shown. Rows come in a seeded shuffled order, every answer is saved at once
 (atomic write), and a later run resumes where the last one stopped. Every 50 rows it
 suggests a break.
 
@@ -18,6 +19,10 @@ Modes:
 Keys: p positive, n negative, g neutral, x excluded; then tag digits; then an optional
 note (required for x). a = add row for another ticker (main only), z = undo the last
 answer, ? = help, q = save and quit.
+
+The same sessions run in a browser with ``python -m showdown.tools.label_web`` (D77), which
+uses the :class:`Labeller` below unchanged. Both refuse to save over a file that another
+session changed since they last read or wrote it (D79).
 """
 
 from __future__ import annotations
@@ -31,6 +36,7 @@ from typing import Callable
 import numpy as np
 
 from showdown import fresh
+from showdown.datasets import company_names
 
 KEYS = {"p": "Positive", "n": "Negative", "g": "Neutral", "x": "Excluded"}
 TAGS = ["mixed", "relative", "sarcasm-slang", "rumour", "multi-entity", "unsure", "expectations", "analyst"]
@@ -53,6 +59,39 @@ TAG_PROMPT = "Tags [" + " ".join(f"{k}={t}" for k, t in TAG_KEYS.items()) + "] d
 
 class Quit(Exception):
     pass
+
+
+class FileChanged(RuntimeError):
+    """The output file changed on disk since this session last read or wrote it."""
+
+
+class GuardedFile:
+    """Atomic writes that refuse to overwrite somebody else's changes.
+
+    Remembers the SHA-256 of the file as this session last read or wrote it. If the file
+    on disk differs at the next save (another label.py or label_web.py session wrote to
+    it), nothing is written and :class:`FileChanged` is raised, so neither session
+    silently undoes the other's answers."""
+
+    def __init__(self, path: Path):
+        self.path = Path(path)
+        self.expected = self._digest()
+
+    def _digest(self) -> str | None:
+        return fresh.sha256_file(self.path) if self.path.exists() else None
+
+    def write(self, rows: list[dict], columns: list[str]) -> None:
+        if self._digest() != self.expected:
+            raise FileChanged(f"{self.path.name} was changed by another labelling session since this one "
+                              f"last saved. Nothing was written. Stop this session and start it again.")
+        fresh.write_rows(self.path, rows, columns)
+        self.expected = self._digest()
+
+
+def company_label(ticker: str, names: dict[str, str] | None) -> str:
+    """'Darden Restaurants (DRI)'; the bare ticker if config/universe.csv doesn't list it."""
+    name = (names or {}).get(ticker)
+    return f"{name} ({ticker})" if name else ticker
 
 
 def _parent_of(row: dict) -> str | None:
@@ -97,12 +136,14 @@ def main_order(rows: list[dict], seed: int) -> list[str]:
 class Labeller:
     def __init__(self, mode: str, items: list[dict], order: list[str], save: Callable[[], None],
                  answers: dict[str, dict], labeller: str, *, universe: set[str] | None = None,
+                 names: dict[str, str] | None = None,
                  input_fn: Callable[[str], str] = input, print_fn: Callable[..., None] = print):
         self.mode, self.items, self.order, self.save = mode, items, order, save
         self.answers = answers                  # id -> answer row (label, tags, notes, ...)
         self.by_id = {r["id"]: r for r in items}
         self.labeller = labeller
         self.universe = universe
+        self.names = names                      # ticker -> company name (config/universe.csv)
         self.ask, self.say = input_fn, print_fn
         self.history: list[tuple[str, dict | None]] = []   # (id, previous answer) for undo
         self.session_count = 0
@@ -110,6 +151,17 @@ class Labeller:
     # ---------------------------------------------------------------- helpers
     def todo(self) -> list[str]:
         return [i for i in self.order if not (self.answers.get(i) or {}).get("label")]
+
+    def current(self) -> dict | None:
+        """The next row to label, or None when every row has a label."""
+        todo = self.todo()
+        return self.by_id[todo[0]] if todo else None
+
+    def company(self, ticker: str) -> str:
+        return company_label(ticker, self.names)
+
+    def is_added(self, item: dict) -> bool:
+        return _parent_of(item) is not None
 
     def prompt(self, text: str) -> str:
         try:
@@ -120,7 +172,7 @@ class Labeller:
     def show(self, item: dict, done: int, total: int) -> None:
         # Only the ticker and the text. Never date, source, source_type, url or post_id.
         self.say("")
-        self.say(f"[{done + 1}/{total}]  Ticker: {item['ticker']}")
+        self.say(f"[{done + 1}/{total}]  {self.company(item['ticker'])}")
         self.say(f"  {item['headline']}")
 
     # ---------------------------------------------------------------- actions
@@ -151,6 +203,17 @@ class Labeller:
         if self.universe is not None and ticker not in self.universe:
             if self.prompt(f"  {ticker} is not in config/universe.csv. Add anyway? [y/N] ").lower() != "y":
                 return
+        new_id = self.add_row_for(parent, ticker)
+        self.say(f"  Added row {new_id} for {self.company(ticker)}. It comes up right after this one.")
+
+    def add_row_for(self, parent: dict, ticker: str) -> str:
+        """Multi-entity: a new row with the parent's text and another ticker, placed right
+        after the parent (and its earlier added rows). Main mode only. Returns its id."""
+        if self.mode != "main":
+            raise ValueError("Adding rows is only for main mode.")
+        ticker = ticker.strip().upper()
+        if not ticker or ticker == parent["ticker"].upper():
+            raise ValueError("The extra row needs a different ticker.")
         new_id = str(max(int(r["id"]) for r in self.items if str(r["id"]).isdigit()) + 1)
         row = {**parent, "id": new_id, "ticker": ticker, "label": "", "tags": "", "labeller": "",
                "carried_over": "", "notes": f"added row: same text as id {parent['id']}"}
@@ -164,20 +227,36 @@ class Labeller:
             k += 1
         self.order.insert(k + 1, new_id)
         self.save()
-        self.say(f"  Added row {new_id} for {ticker}. It comes up right after this one.")
+        return new_id
 
     def undo(self) -> None:
-        if not self.history:
+        undone = self.undo_last()
+        if undone is None:
             self.say("  Nothing to undo in this session.")
-            return
+        else:
+            self.say(f"  Undone. Row {self.order.index(undone['id']) + 1} comes back next.")
+
+    def undo_last(self) -> dict | None:
+        """Take back this session's last answer. Returns {id, label, tags, notes} as it was
+        answered, or None if there is nothing to undo."""
+        if not self.history:
+            return None
         i, prev = self.history.pop()
+        was = {k: (self.answers.get(i) or {}).get(k, "") for k in ("label", "tags", "notes")}
         if self.mode == "main":
             self.answers[i].update(prev)
         else:
             self.answers.pop(i, None)
         self.session_count -= 1
         self.save()
-        self.say(f"  Undone. Row {self.order.index(i) + 1} comes back next.")
+        return {"id": i, **was}
+
+    def answer(self, item: dict, label: str, tags: str, note: str) -> bool:
+        """Record and save one answer. True when a break is due (every BREAK_EVERY answers
+        this session, unless nothing is left)."""
+        self.record(item, label, tags, note)
+        self.session_count += 1
+        return self.session_count % BREAK_EVERY == 0 and bool(self.todo())
 
     def record(self, item: dict, label: str, tags: str, note: str) -> None:
         i = item["id"]
@@ -228,15 +307,20 @@ class Labeller:
                 label = KEYS[key]
                 tags = self.ask_tags()
                 note = self.ask_note(required=label == "Excluded")
-                self.record(item, label, tags, note)
-                self.session_count += 1
-                if self.session_count % BREAK_EVERY == 0 and self.todo():
+                if self.answer(item, label, tags, note):
                     ans = self.prompt(f"\n{self.session_count} rows this session. Time for a break, and re-read "
                                       f"the decision rules. Enter to go on, q to quit: ").lower()
                     if ans == "q":
                         raise Quit
+        except FileChanged as e:
+            self.say(f"\n{e}")
+            return 1
         except (Quit, KeyboardInterrupt):
-            self.save()
+            try:
+                self.save()
+            except FileChanged as e:
+                self.say(f"\n{e}")
+                return 1
             left = len(self.todo())
             self.say(f"\nSaved. {len(self.order) - left} of {len(self.order)} done; {left} to go. "
                      f"Run the same command to resume.")
@@ -250,7 +334,8 @@ def read_ids(path: Path) -> list[str]:
 
 
 def build(mode: str, labeller: str, inp: Path | None, out: Path | None, seed: int,
-          universe: set[str] | None = None, ids_path: Path | None = None, **io) -> Labeller:
+          universe: set[str] | None = None, ids_path: Path | None = None,
+          names: dict[str, str] | None = None, **io) -> Labeller:
     p = fresh.paths()
     if mode == "main":
         inp, out = Path(inp or p["collected"]), Path(out or p["labels_private"])
@@ -261,8 +346,9 @@ def build(mode: str, labeller: str, inp: Path | None, out: Path | None, seed: in
             fresh.write_rows(out, rows, fresh.COLUMNS)
         answers = {r["id"]: r for r in rows}
         lab = Labeller(mode, rows, main_order(rows, seed), lambda: None, answers, labeller,
-                       universe=universe, **io)
-        lab.save = lambda: fresh.write_rows(out, lab.items, fresh.COLUMNS)
+                       universe=universe, names=names, **io)
+        guard = GuardedFile(out)
+        lab.save = lambda: guard.write(lab.items, fresh.COLUMNS)
         return lab
 
     if mode == "second":
@@ -281,9 +367,9 @@ def build(mode: str, labeller: str, inp: Path | None, out: Path | None, seed: in
         raise SystemExit(f"unknown mode {mode}")
     answers = {r["id"]: r for r in fresh.read_rows(out)} if out.exists() else {}
     order = shuffled_ids([r["id"] for r in items], seed, mode)
-    lab = Labeller(mode, items, order, lambda: None, answers, labeller, **io)
-    lab.save = lambda: fresh.write_rows(
-        out, [lab.answers[i] for i in sorted(lab.answers, key=_id_key)], ANSWER_COLUMNS)
+    lab = Labeller(mode, items, order, lambda: None, answers, labeller, names=names, **io)
+    guard = GuardedFile(out)
+    lab.save = lambda: guard.write([lab.answers[i] for i in sorted(lab.answers, key=_id_key)], ANSWER_COLUMNS)
     return lab
 
 
@@ -294,9 +380,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--input", help="override the input file")
     ap.add_argument("--output", help="override the output file")
     args = ap.parse_args(argv)
-    universe = {r["ticker"] for r in fresh.read_rows(fresh.ROOT / "config/universe.csv")}
+    names = company_names()
     lab = build(args.mode, args.labeller.strip().upper(), args.input, args.output,
-                fresh.seeds()["label_shuffle"], universe)
+                fresh.seeds()["label_shuffle"], set(names), names=names)
     return lab.run()
 
 
